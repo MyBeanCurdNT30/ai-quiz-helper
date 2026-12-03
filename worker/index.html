@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 複習出題小幫手</title>
+<style>
+  :root{
+    --bg:#f6f7f4; --card:#ffffff; --ink:#1f2a24; --muted:#66706a; --line:#dde2dc;
+    --accent:#2f6f4f; --accent-soft:#e4f0e9; --warn:#a8442f; --warn-soft:#f8e7e2; --ok:#2f6f4f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65}
+  header{background:var(--accent);color:#fff;padding:22px 20px}
+  header .wrap{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  header h1{margin:0;font-size:1.6rem;letter-spacing:.04em}
+  header p{margin:4px 0 0;opacity:.85;font-size:.95rem}
+  .wrap{max-width:920px;margin:0 auto}
+  main{padding:18px 16px 60px}
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:18px}
+  h2{font-size:1.15rem;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  h2 .step{background:var(--accent);color:#fff;border-radius:999px;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem}
+  h3{font-size:1rem;margin:16px 0 8px}
+  textarea{width:100%;min-height:180px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical}
+  input[type=text],input[type=password],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  button{font:inherit;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;background:var(--accent);color:#fff}
+  button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  header button.ghost{color:#fff;border-color:rgba(255,255,255,.7)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+  .muted{color:var(--muted);font-size:.9rem}
+  .status{margin-top:10px;font-size:.92rem;min-height:1.2em}
+  .status.err{color:var(--warn)}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tabs button{background:var(--accent-soft);color:var(--accent);padding:6px 12px}
+  .tabs button.on{background:var(--accent);color:#fff}
+  .group{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:12px 0}
+  .group h4{margin:0 0 6px;font-size:.98rem}
+  .group ul{margin:0;padding-left:20px}
+  .tag{display:inline-block;font-size:.75rem;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:0 6px;margin-right:6px}
+  table{border-collapse:collapse;width:100%;margin:6px 0 12px;font-size:.93rem}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft)}
+  fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 10px}
+  legend{padding:0 6px;font-weight:600}
+  .checks label{display:block;padding:2px 0}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:640px){.cols{grid-template-columns:1fr}}
+  .q{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
+  .q .stem{font-weight:600;margin-bottom:6px}
+  .q label{display:block;padding:4px 6px;border-radius:6px}
+  .q label.right{background:var(--accent-soft)}
+  .q label.wrong{background:var(--warn-soft)}
+  .q .explain{margin-top:8px;font-size:.92rem;display:none}
+  .q.done .explain{display:block}
+  .score{font-size:1.2rem;font-weight:700;margin:10px 0}
+  .hidden{display:none}
+  dialog{border:1px solid var(--line);border-radius:12px;max-width:520px;width:92%}
+  dialog::backdrop{background:rgba(0,0,0,.35)}
+  footer{max-width:920px;margin:0 auto;padding:0 16px 40px;font-size:.85rem;color:var(--muted)}
+  details summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- 標題區 -->
+<header>
+  <div class="wrap">
+    <div>
+      <h1>AI 複習出題小幫手</h1>
+      <p>貼上講義 → 自動整理重點 → 勾選範圍 → 產生考題幫你複習</p>
+    </div>
+    <button class="ghost" id="btnSettings" type="button">設定</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <details class="card" style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin-bottom:18px">
+    <summary>使用說明</summary>
+    <ol>
+      <li>在「輸入講義」貼上文字，或上傳 .txt／.pdf／.docx 檔，按「整理重點」。</li>
+      <li>AI 會整理出重點筆記、章節列表、主題分類，以及可以比較的對照表。</li>
+      <li>在「選擇考試範圍」勾選要考的章節或主題，設定題數後按「產生考題」。</li>
+      <li>作答完按「交卷」，會顯示分數、正確答案、解析與出處。</li>
+    </ol>
+    <p class="muted">配對題由程式直接從對照表產生（答案保證正確）；觀念題由 AI 出題後，再由 AI 逐題檢查，有疑慮的題目會自動剔除。</p>
+  </details>
+
+  <!-- 輸入表單 -->
+  <section class="card">
+    <h2><span class="step">1</span>輸入講義</h2>
+    <form id="inputForm">
+      <textarea id="docText" placeholder="把講義內容貼在這裡……"></textarea>
+      <div class="row">
+        <input type="file" id="docFile" accept=".txt,.md,.pdf,.docx">
+        <span class="muted" id="charCount">0 字</span>
+      </div>
+      <div class="row">
+        <button type="submit" id="btnAnalyze">整理重點</button>
+        <button type="button" class="ghost" id="btnSample">載入範例講義</button>
+      </div>
+      <div class="status" id="analyzeStatus"></div>
+    </form>
+  </section>
+
+  <!-- 結果顯示區：筆記 -->
+  <section class="card hidden" id="notesCard">
+    <h2><span class="step">2</span>重點筆記</h2>
+    <div id="docTitle" class="muted"></div>
+    <div class="tabs">
+      <button type="button" class="on" data-view="chapter">依章節</button>
+      <button type="button" data-view="topic">依主題</button>
+      <button type="button" data-view="table">對照表</button>
+    </div>
+    <div id="notesView"></div>
+  </section>
+
+  <!-- 輸入表單：範圍與出題設定 -->
+  <section class="card hidden" id="rangeCard">
+    <h2><span class="step">3</span>選擇考試範圍</h2>
+    <form id="quizForm">
+      <div class="cols">
+        <fieldset><legend>章節</legend><div class="checks" id="chapterChecks"></div></fieldset>
+        <fieldset><legend>主題</legend><div class="checks" id="topicChecks"></div></fieldset>
+      </div>
+      <div class="row">
+        <button type="button" class="ghost" id="btnAll">全選</button>
+        <button type="button" class="ghost" id="btnNone">全不選</button>
+        <span class="muted" id="rangeInfo"></span>
+      </div>
+      <div class="row">
+        <label>觀念題（AI 出題）<input type="number" id="nAi" min="0" max="10" value="5" style="width:70px"> 題</label>
+        <label>配對題（程式出題）<input type="number" id="nMatch" min="0" max="10" value="2" style="width:70px"> 題</label>
+      </div>
+      <div class="row">
+        <button type="submit" id="btnQuiz">產生考題</button>
+      </div>
+      <div class="status" id="quizStatus"></div>
+    </form>
+  </section>
+
+  <!-- 結果顯示區：測驗 -->
+  <section class="card hidden" id="quizCard">
+    <h2><span class="step">4</span>測驗</h2>
+    <div id="quizNote" class="muted"></div>
+    <form id="answerForm">
+      <div id="quizList"></div>
+      <div class="row">
+        <button type="submit" id="btnSubmit">交卷</button>
+        <button type="button" class="ghost" id="btnRetry">換一組題目</button>
+      </div>
+    </form>
+    <div id="scoreBox"></div>
+  </section>
+</main>
+
+<footer>
+  使用 Google Gemini 免費模型。送出的內容可能會被 Google 用於改進產品，請勿上傳含個人資料或機密的文件。AI 整理的內容仍可能有誤，請以原始講義為準。
+</footer>
+
+<!-- 設定 -->
+<dialog id="settingsDlg">
+  <form method="dialog">
+    <h2>設定</h2>
+    <p class="muted">預設使用本網站提供的免費額度（大家共用，每人每小時有次數上限）。如果你想用自己的 Gemini 免費額度，可以到 Google AI Studio 申請 API 金鑰後貼在下面。金鑰只存在你自己的瀏覽器，不會傳到本網站。</p>
+    <label>我的 Gemini API 金鑰（選填）<br>
+      <input type="password" id="userKey" style="width:100%" placeholder="AIza……" autocomplete="off">
+    </label>
+    <div class="row">
+      <label>模型
+        <select id="modelSel">
+          <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite（預設，快又穩定）</option>
+          <option value="gemini-3.5-flash">gemini-3.5-flash（較強，尖峰時段可能較慢）</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <button value="save" id="btnSaveKey">儲存</button>
+      <button value="clear" class="ghost" id="btnClearKey">清除金鑰</button>
+      <button value="cancel" class="ghost">取消</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+
+/* ========== 設定 ========== */
+const API_BASE = "";                       // 網頁和 Worker 在同一個網址時留空
+const FREE_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash"]; // 只允許免費方案模型（第一個為預設）
+const TIMEOUT_MS = 50000;            // 單次請求最長等待時間
+const MAX_CHARS = 60000;
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k){ try{ return localStorage.getItem(k) || ""; }catch(e){ return ""; } },
+  set(k,v){ try{ v ? localStorage.setItem(k,v) : localStorage.removeItem(k); }catch(e){} }
+};
+let state = { doc:null, quiz:[], dropped:0 };
+
+/* ========== 共用工具 ========== */
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function setStatus(el, msg, isErr){ el.textContent = msg || ""; el.classList.toggle("err", !!isErr); }
+const LETTERS = ["A","B","C","D"];
+
+/* ========== 呼叫 Gemini ========== */
+// 免費模型尖峰時段偶爾會卡住：先問選定的模型，HEDGE_MS 內沒回應就同時問另一個模型，誰先回答就用誰
+const HEDGE_MS = 6000;
+const MAX_TRIES = 4;                 // 最多同時嘗試幾個請求（兩個模型輪流）
+async function callGemini(prompt, schema, temperature){
+  let model = store.get("model");
+  if(!FREE_MODELS.includes(model)) model = FREE_MODELS[0];
+  const other = FREE_MODELS.find(m => m !== model);
+  const body = {
+    contents:[{ role:"user", parts:[{ text: prompt }] }],
+    generationConfig:{ temperature, responseMimeType:"application/json", responseSchema: schema, thinkingConfig:{ thinkingLevel:"minimal" } } // 關閉思考，速度快很多
+  };
+  const models = Array.from({ length: MAX_TRIES }, (_, i) => i % 2 ? other : model);
+  return await hedged(models, body);
+}
+
+function hedged(models, body){
+  return new Promise((resolve, reject) => {
+    const ctrls = []; let pending = 0, done = false, lastErr = null, timer = null;
+    const finishErr = () => { if(!done && pending === 0 && ctrls.length === models.length){ done = true; clearInterval(timer); reject(lastErr || new Error("呼叫 AI 失敗")); } };
+    const launch = (m) => {
+      if(done) return;
+      const ctrl = new AbortController(); ctrls.push(ctrl); pending++;
+      const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+      requestOnce(m, body, ctrl.signal).then(result => {
+        if(done) return;
+        done = true; clearInterval(timer); ctrls.forEach(c => c.abort()); resolve(result);
+      }).catch(e => {
+        lastErr = e;
+        if(e.fatal && !done){ done = true; clearInterval(timer); ctrls.forEach(c => c.abort()); reject(e); return; }
+        if(ctrls.length < models.length) launch(models[ctrls.length]);   // 失敗就馬上補一個新的請求
+      }).finally(() => { clearTimeout(t); pending--; finishErr(); });
+    };
+    launch(models[0]);
+    timer = setInterval(() => {                                   // 每隔 HEDGE_MS 還沒結果，就再多發一個
+      if(done || ctrls.length >= models.length){ clearInterval(timer); return; }
+      launch(models[ctrls.length]);
+    }, HEDGE_MS);
+  });
+}
+
+async function requestOnce(m, body, signal){
+  const userKey = store.get("geminiKey");
+  let res;
+  try{
+    if(userKey){
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method:"POST", headers:{ "Content-Type":"application/json", "x-goog-api-key": userKey }, body: JSON.stringify(body), signal
+      });
+    }else{
+      res = await fetch(`${API_BASE}/api/gemini`, {
+        method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ model:m, ...body }), signal
+      });
+    }
+  }catch(e){
+    if(e.name === "AbortError") throw new Error("AI 回應逾時（伺服器可能太忙），請稍後再試。");
+    throw new Error("網路連線失敗，請確認網路後再試。");
+  }
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok){
+    const msg = data?.error?.message || data?.error || `HTTP ${res.status}`;
+    const err = new Error(friendlyError(res.status, msg));
+    err.fatal = !(res.status === 429 || res.status >= 500);   // 金鑰錯誤等 → 不用重試
+    throw err;
+  }
+  const text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
+  if(!text) throw new Error("AI 沒有回傳內容，請再試一次。");
+  return JSON.parse(text);                                   // JSON 壞掉會丟 SyntaxError → 交給另一個模型
+}
+function friendlyError(status, msg){
+  if(status === 429) return "AI 免費額度暫時用完了（或請求太頻繁），請稍後再試，或在「設定」填入自己的金鑰。";
+  if(status === 400 && /API key/i.test(msg)) return "API 金鑰無效，請到「設定」檢查或清除金鑰。";
+  if(status === 403) return "這個 API 金鑰沒有權限，請到「設定」檢查。";
+  if(status >= 500) return "AI 伺服器忙碌中，請稍後再試。";
+  return "AI 請求失敗：" + msg;
+}
+
+/* ========== 讀取檔案 ========== */
+async function readFile(file){
+  const name = file.name.toLowerCase();
+  if(name.endsWith(".txt") || name.endsWith(".md")) return await file.text();
+  if(name.endsWith(".pdf")){
+    const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+    const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    let out = "";
+    for(let i=1;i<=pdf.numPages;i++){
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      out += `\n[第 ${i} 頁]\n` + tc.items.map(it => it.str + (it.hasEOL ? "\n" : "")).join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n");
+    }
+    if(!out.replace(/\[第 \d+ 頁\]/g,"").trim()) throw new Error("這個 PDF 讀不到文字（可能是掃描圖片檔），請改貼文字。");
+    return out;
+  }
+  if(name.endsWith(".docx")){
+    await loadScript("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js");
+    const r = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+    return r.value;
+  }
+  throw new Error("只支援 .txt、.md、.pdf、.docx 檔案。");
+}
+function loadScript(src){
+  return new Promise((ok, fail) => {
+    if(document.querySelector(`script[src="${src}"]`)) return ok();
+    const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => fail(new Error("載入檔案讀取工具失敗，請檢查網路。"));
+    document.head.appendChild(s);
+  });
+}
+
+/* ========== 步驟 1：整理重點 ========== */
+// 長講義分段整理（免費小模型一次讀太長會漏重點），最後再統一做跨章節的主題分類
+const CHUNK_CHARS = 5000;
+const CHUNK_PARALLEL = 3;
+const STR = { type:"STRING" };
+const CHUNK_SCHEMA = {
+  type:"OBJECT",
+  properties:{
+    isStudyMaterial:{ type:"BOOLEAN" },
+    title:STR,
+    points:{ type:"ARRAY", items:{ type:"OBJECT", properties:{
+      id:STR, type:{type:"STRING", enum:["定義","概念","作用","特性","反應","構造","數據","其他"]},
+      text:STR, source:STR }, required:["id","type","text","source"] } },
+    chapters:{ type:"ARRAY", items:{ type:"OBJECT", properties:{
+      name:STR, pointIds:{type:"ARRAY", items:STR} }, required:["name","pointIds"] } },
+    tables:{ type:"ARRAY", items:{ type:"OBJECT", properties:{
+      name:STR, colA:STR, colB:STR,
+      rows:{type:"ARRAY", items:{type:"OBJECT", properties:{ a:STR, b:STR }, required:["a","b"]}} },
+      required:["name","colA","colB","rows"] } }
+  },
+  required:["isStudyMaterial","title","points","chapters","tables"]
+};
+const TOPIC_SCHEMA = {
+  type:"OBJECT",
+  properties:{ topics:{ type:"ARRAY", items:{ type:"OBJECT", properties:{
+    name:STR, pointIds:{type:"ARRAY", items:STR} }, required:["name","pointIds"] } } },
+  required:["topics"]
+};
+
+// 依頁碼標記（或段落）把講義切成每段約 CHUNK_CHARS 字
+function splitChunks(text){
+  const parts = text.includes("[第 ") ? text.split(/(?=\[第 \d+ 頁\])/) : text.split(/\n(?=\s*\S)/);
+  const chunks = []; let cur = "";
+  for(const part of parts){
+    if(cur && (cur + part).length > CHUNK_CHARS){ chunks.push(cur); cur = ""; }
+    cur += (cur && !text.includes("[第 ") ? "\n" : "") + part;
+  }
+  if(cur.trim()) chunks.push(cur);
+  return chunks;
+}
+
+function chunkPrompt(text, k, n){
+  return `你是讀書筆記助手。下面是一份講義的第 ${k}／${n} 段，請整理這一段，全部用繁體中文，輸出 JSON。
+
+規則：
+1. 只根據講義內容整理，講義沒寫的不要補充或推測。保留專有名詞的完整修飾語（例如「初生細胞壁」不可簡化為「細胞壁」）；英文專有名詞可保留原文並附中文。
+2. 如果內容不是可以讀書複習的資料（例如亂碼、閒聊、廣告），isStudyMaterial 填 false，其他陣列留空。
+3. points：把這一段拆成獨立的重點，每個重點一句到兩句話，id 依序為 p1、p2……；source 填對應的原文片段（20 字以內，前面加上頁碼，例如「p.12 特有率為 26.2%」，要寫出真正的原文，不可只寫「原文」兩字）。重點必須涵蓋這一段每一頁的知識內容，不可只挑開頭；大約每頁一到兩個重點，只有標題、空白或純圖片的頁面可以略過。
+4. chapters：依講義的章節標題或段落分組，每個重點必須屬於一個章節。
+5. tables：可以整理成「A 對應 B」的比較資料（例如「生物 → 細胞壁成分」「反應 → 產物」）。每列的 a 不可重複；只收講義明確寫出的對應。沒有就給空陣列。
+6. title：這份講義的主題名稱。
+
+講義（第 ${k}／${n} 段）：
+"""
+${text}
+"""`;
+}
+
+function topicPrompt(points){
+  return `你是主題分類員。下面是一份講義整理出的所有重點，請建立「跨章節的主題分類」，用繁體中文輸出 JSON。
+規則：主題要是適合複習時勾選的範圍，例如「各反應的差異」「構造的比較」「定義彙整」「重要數據」；建立 3～8 個主題；一個重點可以屬於多個主題；pointIds 只能使用下面出現的 id。
+
+重點：
+${points.map(p => `${p.id}｜${p.text}`).join("\n")}`;
+}
+
+async function mapLimit(items, limit, fn){
+  const out = new Array(items.length); let i = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while(i < items.length){ const k = i++; out[k] = await fn(items[k], k); }
+  }));
+  return out;
+}
+
+async function analyze(e){
+  e.preventDefault();
+  const st = $("analyzeStatus");
+  const text = $("docText").value.trim();
+  if(!text){ setStatus(st, "請先貼上講義內容或上傳檔案。", true); return; }
+  if(text.replace(/\[第 \d+ 頁\]/g, "").trim().length < 30){ setStatus(st, "內容太短了（至少 30 字），AI 無法整理出重點。", true); return; }
+  if(text.length > MAX_CHARS){ setStatus(st, `內容太長（${text.length} 字），請分段貼上，每次 ${MAX_CHARS} 字以內。`, true); return; }
+  $("btnAnalyze").disabled = true;
+  const chunks = splitChunks(text);
+  let doneCount = 0;
+  setStatus(st, `AI 正在整理重點（共 ${chunks.length} 段）……`);
+  try{
+    const results = await mapLimit(chunks, CHUNK_PARALLEL, async (c, k) => {
+      const r = await callGemini(chunkPrompt(c, k + 1, chunks.length), CHUNK_SCHEMA, 0.2);
+      setStatus(st, `AI 正在整理重點……已完成 ${++doneCount}／${chunks.length} 段`);
+      return r;
+    });
+    const doc = mergeChunks(results);
+    if(!doc.points.length){
+      setStatus(st, "這段內容看起來不是講義或學習資料，整理不出重點。請換一份內容試試。", true);
+      return;
+    }
+    setStatus(st, "AI 正在做跨章節的主題分類……");
+    try{ doc.topics = (await callGemini(topicPrompt(doc.points), TOPIC_SCHEMA, 0.2)).topics.map((t,i) => ({ ...t, id:"t"+(i+1) })); }
+    catch(err){ doc.topics = []; }
+    state.doc = normalizeDoc(doc);
+    renderNotes("chapter");
+    renderRange();
+    $("notesCard").classList.remove("hidden");
+    $("rangeCard").classList.remove("hidden");
+    $("quizCard").classList.add("hidden");
+    setStatus(st, `完成！整理出 ${state.doc.points.length} 個重點、${state.doc.chapters.length} 個章節、${state.doc.topics.length} 個主題、${state.doc.tables.length} 張對照表。`);
+    $("notesCard").scrollIntoView({ behavior:"smooth" });
+  }catch(err){
+    setStatus(st, err.message, true);
+  }finally{
+    $("btnAnalyze").disabled = false;
+  }
+}
+
+// 合併各段結果：重新編號重點、接上同名章節、合併同名對照表
+function mergeChunks(results){
+  const points = [], chapters = [], tables = []; let title = "";
+  results.forEach((r, k) => {
+    if(!r || !r.isStudyMaterial) return;
+    if(!title && r.title) title = r.title;
+    const map = {};
+    (r.points || []).forEach(p => { const id = "p" + (points.length + 1); map[p.id] = id; points.push({ ...p, id }); });
+    (r.chapters || []).forEach(c => {
+      const ids = (c.pointIds || []).map(x => map[x]).filter(Boolean);
+      const last = chapters[chapters.length - 1];
+      if(last && last.name === c.name) last.pointIds.push(...ids);
+      else chapters.push({ id:"c" + (chapters.length + 1), name:c.name, pointIds:ids });
+    });
+    const chapterOf = chapters.length ? chapters[chapters.length - 1].id : "";
+    (r.tables || []).forEach(t => {
+      const same = tables.find(x => x.name === t.name && x.colA === t.colA);
+      if(same) same.rows.push(...(t.rows || []));
+      else tables.push({ ...t, id:"tb" + (tables.length + 1), chapterId: chapters.find(c => c.name && (r.chapters||[])[0] && c.name === r.chapters[0].name)?.id || chapterOf, topicId:"" });
+    });
+  });
+  return { title: title || "未命名講義", points, chapters, topics:[], tables };
+}
+
+// 清理 AI 回傳的資料：去掉不存在的 id、重複的對照列
+function normalizeDoc(doc){
+  const ids = new Set(doc.points.map(p => p.id));
+  const clean = list => (list || []).map(x => ({ ...x, pointIds:[...new Set((x.pointIds||[]).filter(id => ids.has(id)))] })).filter(x => x.pointIds.length);
+  const chapters = clean(doc.chapters);
+  const inChapter = new Set(chapters.flatMap(c => c.pointIds));
+  const orphan = doc.points.filter(p => !inChapter.has(p.id)).map(p => p.id);
+  if(orphan.length) chapters.push({ id:"c_other", name:"其他重點", pointIds:orphan });
+  const tables = (doc.tables || []).map(t => {
+    const seen = new Set();
+    const rows = (t.rows || []).filter(r => r.a && r.b && !seen.has(r.a.trim()) && seen.add(r.a.trim()));
+    return { ...t, rows };
+  }).filter(t => t.rows.length >= 2);
+  return { title: doc.title || "未命名講義", points: doc.points, chapters, topics: clean(doc.topics), tables };
+}
+
+/* ========== 顯示筆記 ========== */
+function renderNotes(view){
+  const d = state.doc; if(!d) return;
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  $("docTitle").textContent = "講義：" + d.title;
+  const byId = Object.fromEntries(d.points.map(p => [p.id, p]));
+  const li = p => `<li><span class="tag">${esc(p.type)}</span>${esc(p.text)} <span class="muted">（原文：${esc(p.source)}）</span></li>`;
+  let html = "";
+  if(view === "chapter" || view === "topic"){
+    const groups = view === "chapter" ? d.chapters : d.topics;
+    if(!groups.length) html = `<p class="muted">沒有可顯示的${view === "chapter" ? "章節" : "主題"}。</p>`;
+    for(const g of groups){
+      html += `<div class="group"><h4>${esc(g.name)}</h4><ul>${g.pointIds.map(id => byId[id]).filter(Boolean).map(li).join("")}</ul></div>`;
+    }
+  }else{
+    if(!d.tables.length) html = `<p class="muted">這份講義沒有可以整理成對照表的內容。</p>`;
+    for(const t of d.tables){
+      html += `<h3>${esc(t.name)}</h3><table><tr><th>${esc(t.colA)}</th><th>${esc(t.colB)}</th></tr>` +
+        t.rows.map(r => `<tr><td>${esc(r.a)}</td><td>${esc(r.b)}</td></tr>`).join("") + `</table>`;
+    }
+  }
+  $("notesView").innerHTML = html;
+}
+
+/* ========== 步驟 3：範圍 ========== */
+function renderRange(){
+  const d = state.doc;
+  const box = (list, name) => list.map(x => `<label><input type="checkbox" name="${name}" value="${esc(x.id)}" checked> ${esc(x.name)} <span class="muted">(${x.pointIds.length})</span></label>`).join("") || `<span class="muted">無</span>`;
+  $("chapterChecks").innerHTML = box(d.chapters, "ch");
+  $("topicChecks").innerHTML = box(d.topics, "tp");
+  updateRangeInfo();
+}
+function selectedScope(){
+  const d = state.doc;
+  const ch = new Set([...document.querySelectorAll('input[name=ch]:checked')].map(x => x.value));
+  const tp = new Set([...document.querySelectorAll('input[name=tp]:checked')].map(x => x.value));
+  const pids = new Set([...d.chapters.filter(c => ch.has(c.id)), ...d.topics.filter(t => tp.has(t.id))].flatMap(g => g.pointIds));
+  const points = d.points.filter(p => pids.has(p.id));
+  const tables = d.tables.filter(t => {                       // 對照表所在章節有被選到的重點，就納入
+    const c = d.chapters.find(x => x.id === t.chapterId);
+    return ch.has(t.chapterId) || (c && c.pointIds.some(id => pids.has(id)));
+  });
+  return { points, tables };
+}
+function updateRangeInfo(){
+  const s = selectedScope();
+  $("rangeInfo").textContent = `已選 ${s.points.length} 個重點、${s.tables.length} 張對照表`;
+}
+
+/* ========== 步驟 4：出題 ========== */
+
+// 程式出配對題：答案由對照表決定，保證正確且唯一
+function makeMatchQuestions(tables, n){
+  const usable = tables.filter(t => t.rows.length >= 4);
+  const out = [];
+  for(let k=0; k<n && usable.length; k++){
+    const t = usable[k % usable.length];
+    const q = Math.random() < 0.5 ? matchWrongOne(t) : matchRightOne(t);
+    if(q) out.push(q);
+  }
+  return out;
+}
+// 「何者錯誤」：3 個正確配對 + 1 個把別列的 B 換過來的錯誤配對
+function matchWrongOne(t){
+  const rows = shuffle(t.rows).slice(0, 4);
+  const wrongIdx = Math.floor(Math.random()*4);
+  const others = t.rows.filter(r => r.b !== rows[wrongIdx].b);
+  if(!others.length) return null;
+  const fake = others[Math.floor(Math.random()*others.length)].b;
+  const opts = rows.map((r,i) => `${r.a} － ${i === wrongIdx ? fake : r.b}`);
+  return {
+    kind:"配對題", stem:`下列「${t.colA}」與「${t.colB}」的配對，何者錯誤？`,
+    options:opts, answer:LETTERS[wrongIdx],
+    explain:`${rows[wrongIdx].a} 的${t.colB}應為「${rows[wrongIdx].b}」，不是「${fake}」。`,
+    source:`對照表：${t.name}`
+  };
+}
+// 「何者正確」：1 個正確配對 + 3 個錯誤配對（每個 A 都配到別人的 B）
+function matchRightOne(t){
+  const rows = shuffle(t.rows).slice(0, 4);
+  const rightIdx = Math.floor(Math.random()*4);
+  const opts = [];
+  for(let i=0;i<4;i++){
+    if(i === rightIdx){ opts.push(`${rows[i].a} － ${rows[i].b}`); continue; }
+    const others = t.rows.filter(r => r.b !== rows[i].b);
+    if(!others.length) return null;
+    opts.push(`${rows[i].a} － ${others[Math.floor(Math.random()*others.length)].b}`);
+  }
+  return {
+    kind:"配對題", stem:`下列「${t.colA}」與「${t.colB}」的配對，何者正確？`,
+    options:opts, answer:LETTERS[rightIdx],
+    explain:`根據對照表，${rows[rightIdx].a} 的${t.colB}是「${rows[rightIdx].b}」；其他選項都配到了別的${t.colA}的${t.colB}。`,
+    source:`對照表：${t.name}`
+  };
+}
+
+const QUIZ_SCHEMA = {
+  type:"OBJECT",
+  properties:{ questions:{ type:"ARRAY", items:{ type:"OBJECT", properties:{
+    stem:{type:"STRING"}, A:{type:"STRING"}, B:{type:"STRING"}, C:{type:"STRING"}, D:{type:"STRING"},
+    answer:{type:"STRING", enum:LETTERS}, explain:{type:"STRING"}, pointId:{type:"STRING"} },
+    required:["stem","A","B","C","D","answer","explain","pointId"] } } },
+  required:["questions"]
+};
+const CHECK_SCHEMA = {
+  type:"OBJECT",
+  properties:{ results:{ type:"ARRAY", items:{ type:"OBJECT", properties:{
+    index:{type:"INTEGER"}, correctOptions:{type:"ARRAY", items:{type:"STRING", enum:LETTERS}} },
+    required:["index","correctOptions"] } } },
+  required:["results"]
+};
+
+async function makeAiQuestions(points, n){
+  if(!n || !points.length) return { list:[], dropped:0 };
+  const material = points.map(p => `${p.id}｜${p.type}｜${p.text}`).join("\n");
+  const prompt = `根據下面的重點資料，出 ${n} 題四選一的選擇題，用繁體中文，輸出 JSON。
+
+規則：
+1. 只能根據重點資料出題，不可使用資料以外的知識。
+2. 每題只能有一個正確答案，其他三個選項必須確定是錯的。
+3. 錯誤選項要和正確答案屬於同一類型、看起來合理（考作用就用看似合理的作用；考定義就用相近的概念），不能用一眼就能排除的選項。
+4. 題目盡量分散在不同重點上，避免重複考同一件事。
+5. explain 說明為什麼答案正確、其他選項錯在哪裡；pointId 填這題根據的重點 id。
+
+重點資料：
+${material}`;
+  const raw = await callGemini(prompt, QUIZ_SCHEMA, 0.7);
+  let qs = (raw.questions || []).filter(q => q.stem && q.A && q.B && q.C && q.D && LETTERS.includes(q.answer));
+
+  // 第二輪：讓 AI 逐題檢查，正確選項不是剛好一個、或和標的答案不同就剔除
+  let dropped = 0;
+  if(qs.length){
+    const checkPrompt = `你是嚴格的考卷審查員。請只根據重點資料，逐題判斷四個選項中「哪些選項的敘述符合題目要求」（例如題目問「何者錯誤」，就列出錯誤的選項）。不要參考出題者的答案，自己判斷。輸出 JSON，index 從 0 開始。
+
+重點資料：
+${material}
+
+題目：
+${qs.map((q,i) => `${i}. ${q.stem}\nA. ${q.A}\nB. ${q.B}\nC. ${q.C}\nD. ${q.D}`).join("\n\n")}`;
+    try{
+      const chk = await callGemini(checkPrompt, CHECK_SCHEMA, 0);
+      const map = new Map((chk.results || []).map(r => [r.index, r.correctOptions || []]));
+      const kept = qs.filter((q,i) => { const c = map.get(i); return c && c.length === 1 && c[0] === q.answer; });
+      dropped = qs.length - kept.length;
+      qs = kept;
+    }catch(e){ /* 檢查失敗時保留原題目 */ }
+  }
+  const byId = Object.fromEntries(points.map(p => [p.id, p]));
+  return {
+    dropped,
+    list: qs.map(q => ({
+      kind:"觀念題", stem:q.stem, options:[q.A,q.B,q.C,q.D], answer:q.answer, explain:q.explain,
+      source: byId[q.pointId] ? `重點：${byId[q.pointId].text}（原文：${byId[q.pointId].source}）` : "重點資料"
+    }))
+  };
+}
+
+async function makeQuiz(e){
+  if(e) e.preventDefault();
+  const st = $("quizStatus");
+  const scope = selectedScope();
+  const nAi = Math.max(0, Math.min(10, parseInt($("nAi").value, 10) || 0));
+  const nMatch = Math.max(0, Math.min(10, parseInt($("nMatch").value, 10) || 0));
+  if(!scope.points.length){ setStatus(st, "請至少勾選一個章節或主題。", true); return; }
+  if(nAi + nMatch === 0){ setStatus(st, "題數至少要 1 題。", true); return; }
+  $("btnQuiz").disabled = true; $("btnRetry").disabled = true;
+  setStatus(st, "正在出題並檢查答案，大約需要 15～60 秒……");
+  try{
+    const match = makeMatchQuestions(scope.tables, nMatch);
+    const ai = await makeAiQuestions(scope.points, nAi);
+    state.quiz = [...ai.list, ...match];
+    state.dropped = ai.dropped;
+    if(!state.quiz.length){ setStatus(st, "沒有產生出可用的題目，請擴大範圍或再試一次。", true); return; }
+    const notes = [];
+    if(nMatch && match.length < nMatch) notes.push(`所選範圍的對照表不足（需要至少 4 列），配對題只出了 ${match.length} 題。`);
+    if(ai.dropped) notes.push(`AI 檢查時發現 ${ai.dropped} 題答案有疑慮，已自動剔除。`);
+    $("quizNote").textContent = notes.join(" ");
+    renderQuiz();
+    setStatus(st, `完成！共 ${state.quiz.length} 題。`);
+    $("quizCard").classList.remove("hidden");
+    $("quizCard").scrollIntoView({ behavior:"smooth" });
+  }catch(err){
+    setStatus(st, err.message, true);
+  }finally{
+    $("btnQuiz").disabled = false; $("btnRetry").disabled = false;
+  }
+}
+
+function renderQuiz(){
+  $("scoreBox").innerHTML = "";
+  $("btnSubmit").disabled = false;
+  $("quizList").innerHTML = state.quiz.map((q,i) => `
+    <div class="q" id="q${i}">
+      <div class="stem">${i+1}. <span class="tag">${esc(q.kind)}</span>${esc(q.stem)}</div>
+      ${q.options.map((o,j) => `<label data-l="${LETTERS[j]}"><input type="radio" name="a${i}" value="${LETTERS[j]}"> (${LETTERS[j]}) ${esc(o)}</label>`).join("")}
+      <div class="explain"></div>
+    </div>`).join("");
+}
+
+function submitQuiz(e){
+  e.preventDefault();
+  let score = 0, unanswered = 0;
+  state.quiz.forEach((q,i) => {
+    const box = $("q"+i);
+    const picked = box.querySelector(`input[name=a${i}]:checked`)?.value;
+    if(!picked) unanswered++;
+    if(picked === q.answer) score++;
+    box.classList.add("done");
+    box.querySelectorAll("label").forEach(l => {
+      l.classList.toggle("right", l.dataset.l === q.answer);
+      l.classList.toggle("wrong", l.dataset.l === picked && picked !== q.answer);
+      l.querySelector("input").disabled = true;
+    });
+    box.querySelector(".explain").innerHTML =
+      `<b>${picked === q.answer ? "✔ 答對" : (picked ? "✘ 答錯" : "未作答")}，正確答案：${q.answer}</b><br>${esc(q.explain)}<br><span class="muted">出處：${esc(q.source)}</span>`;
+  });
+  const pct = Math.round(score / state.quiz.length * 100);
+  $("scoreBox").innerHTML = `<div class="score">得分：${score} / ${state.quiz.length}（${pct} 分）</div>` +
+    (unanswered ? `<p class="muted">有 ${unanswered} 題未作答。</p>` : "") +
+    `<p class="muted">答錯的題目可以回到「重點筆記」對照原文複習，或按「換一組題目」再練習。</p>`;
+  $("btnSubmit").disabled = true;
+  $("scoreBox").scrollIntoView({ behavior:"smooth" });
+}
+
+/* ========== 範例講義 ========== */
+const SAMPLE = `第一節 細胞壁
+細胞壁（英語：cell wall）是許多生物的細胞在細胞膜外面額外加有的一個外層，其厚度常因組織功能不同而異，可以為細胞提供結構支撐和物理保護，同時也作為一種過濾機制。例如將動物細胞放入純水，會進水量比出水量多而造成爆破；但植物細胞因為有細胞壁，頂多只會膨脹，不至爆破。植物、真菌、藻類和大部分原核生物都具有細胞壁，而支原體和動物的細胞則不具有細胞壁。
+
+第二節 細胞壁的組成
+細胞壁的組成隨著不同物種而變化，並可能取決於細胞的類型和發展階段。陸生植物的初生細胞壁（primary cell wall）的組成是多醣類的纖維素，半纖維素和果膠。在細菌中，細胞壁的組成是肽聚醣。古菌細胞壁有各種組分物組成，並可能由醣蛋白的S層，假肽聚醣或多醣組成的。真菌具有N-乙醯葡萄糖胺的聚合物幾丁質組成的細胞壁，和藻類通常具有醣蛋白和多醣組成的細胞壁。與眾不同的是，矽藻具有一個由生物矽組成的細胞壁。其他輔助分子往往也錨定到細胞壁中，例如木質素和幾丁質。`;
+
+/* ========== 事件 ========== */
+$("inputForm").addEventListener("submit", analyze);
+$("quizForm").addEventListener("submit", makeQuiz);
+$("answerForm").addEventListener("submit", submitQuiz);
+$("btnRetry").addEventListener("click", () => makeQuiz());
+$("btnSample").addEventListener("click", () => { $("docText").value = SAMPLE; updateCount(); });
+$("docText").addEventListener("input", updateCount);
+function updateCount(){ $("charCount").textContent = `${$("docText").value.length} 字`; }
+$("docFile").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if(!f) return;
+  const st = $("analyzeStatus");
+  setStatus(st, "正在讀取檔案……");
+  try{ $("docText").value = await readFile(f); updateCount(); setStatus(st, `已讀取「${f.name}」，確認內容後按「整理重點」。`); }
+  catch(err){ setStatus(st, err.message, true); }
+});
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => renderNotes(b.dataset.view)));
+$("quizForm").addEventListener("change", e => { if(e.target.type === "checkbox") updateRangeInfo(); });
+$("btnAll").addEventListener("click", () => { document.querySelectorAll("#quizForm input[type=checkbox]").forEach(c => c.checked = true); updateRangeInfo(); });
+$("btnNone").addEventListener("click", () => { document.querySelectorAll("#quizForm input[type=checkbox]").forEach(c => c.checked = false); updateRangeInfo(); });
+$("btnSettings").addEventListener("click", () => { $("userKey").value = store.get("geminiKey"); $("modelSel").value = store.get("model") || FREE_MODELS[0]; $("settingsDlg").showModal(); });
+$("settingsDlg").addEventListener("close", () => {
+  const v = $("settingsDlg").returnValue;
+  if(v === "save"){ store.set("geminiKey", $("userKey").value.trim()); store.set("model", $("modelSel").value); }
+  if(v === "clear"){ store.set("geminiKey", ""); $("userKey").value = ""; }
+});
+</script>
+</body>
+</html>
