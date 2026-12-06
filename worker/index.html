@@ -361,10 +361,10 @@ function chunkPrompt(text, k, n){
 規則：
 1. 只根據講義內容整理，講義沒寫的不要補充或推測。保留專有名詞的完整修飾語（例如「初生細胞壁」不可簡化為「細胞壁」）；英文專有名詞可保留原文並附中文。
 2. 如果內容不是可以讀書複習的資料（例如亂碼、閒聊、廣告），isStudyMaterial 填 false，其他陣列留空。
-3. points：把這一段拆成獨立的重點，每個重點一句到兩句話，id 依序為 p1、p2……；source 填對應的原文片段（20 字以內，前面加上頁碼，例如「p.12 特有率為 26.2%」，要寫出真正的原文，不可只寫「原文」兩字）。重點必須涵蓋這一段每一頁的知識內容，不可只挑開頭；大約每頁一到兩個重點，只有標題、空白或純圖片的頁面可以略過。
-4. chapters：依講義的章節標題或段落分組，每個重點必須屬於一個章節。
-5. tables：可以整理成「A 對應 B」的比較資料（例如「生物 → 細胞壁成分」「反應 → 產物」）。每列的 a 不可重複；只收講義明確寫出的對應。沒有就給空陣列。
-6. title：這份講義的主題名稱。
+3. points：把這一段拆成獨立的重點，每個重點一句到兩句話，id 依序為 p1、p2……；source 填對應的原文片段（20 字以內，前面加上頁碼，例如「p.12 特有率為 26.2%」，要寫出真正的原文，不可只寫「原文」兩字）。重點必須涵蓋這一段每一頁的知識內容，不可只挑開頭；大約每頁一到兩個重點，只有標題、空白或純圖片的頁面可以略過。沒有頁碼標記的文字，則每一項獨立的知識（定義、作用、每一種生物或物質各自的成分、每一個數據）都要拆成各自的重點，不可把好幾種生物或好幾個數據合併成一個重點。
+4. chapters：依講義的章節標題或段落分組，每個重點必須屬於一個章節。章節名稱一律寫成繁體中文：講義是英文或其他語言時要翻譯成繁體中文，保留原本的章節編號（例如「6.1 光合作用是把二氧化碳轉換成單醣」），不要附上英文原文。
+5. tables：可以整理成「A 對應 B」的比較資料（例如「生物 → 細胞壁成分」「反應 → 產物」）。每列的 a 不可重複；只收講義明確寫出的對應。沒有就給空陣列。表格名稱（name）、欄位名稱（colA、colB）和內容都用繁體中文，學名或專有名詞可在中文後面加括號附原文。
+6. title：這份講義的主題名稱（繁體中文）。
 
 講義（第 ${k}／${n} 段）：
 """
@@ -374,10 +374,26 @@ ${text}
 
 function topicPrompt(points){
   return `你是主題分類員。下面是一份講義整理出的所有重點，請建立「跨章節的主題分類」，用繁體中文輸出 JSON。
-規則：主題要是適合複習時勾選的範圍，例如「各反應的差異」「構造的比較」「定義彙整」「重要數據」；建立 3～8 個主題；一個重點可以屬於多個主題；pointIds 只能使用下面出現的 id。
+規則：主題要是適合複習時勾選的範圍，例如「各反應的差異」「構造的比較」「定義彙整」「重要數據」；建立 3～8 個主題；一個重點可以屬於多個主題；pointIds 只能使用下面出現的 id。主題名稱一律用繁體中文，不可使用英文或簡體中文。
 
 重點：
 ${points.map(p => `${p.id}｜${p.text}`).join("\n")}`;
+}
+
+// 主題分類：AI 失敗或分不出來就重試一次，再不行就依重點類型自動分組（保證一定有主題可選）
+async function makeTopics(points){
+  const ids = new Set(points.map(p => p.id));
+  for(let i = 0; i < 2; i++){
+    try{
+      const topics = (await callGemini(topicPrompt(points), TOPIC_SCHEMA, 0.2)).topics
+        .map((t,k) => ({ ...t, id:"t"+(k+1), pointIds:(t.pointIds||[]).filter(x => ids.has(x)) }))
+        .filter(t => t.name && t.pointIds.length);
+      if(topics.length) return topics;
+    }catch(e){}
+  }
+  const byType = {};
+  points.forEach(p => (byType[p.type] = byType[p.type] || []).push(p.id));
+  return Object.entries(byType).map(([type, pointIds], k) => ({ id:"t"+(k+1), name:`${type}彙整`, pointIds }));
 }
 
 async function mapLimit(items, limit, fn){
@@ -411,8 +427,7 @@ async function analyze(e){
       return;
     }
     setStatus(st, "AI 正在做跨章節的主題分類……");
-    try{ doc.topics = (await callGemini(topicPrompt(doc.points), TOPIC_SCHEMA, 0.2)).topics.map((t,i) => ({ ...t, id:"t"+(i+1) })); }
-    catch(err){ doc.topics = []; }
+    doc.topics = await makeTopics(doc.points);
     state.doc = normalizeDoc(doc);
     renderNotes("chapter");
     renderRange();
@@ -512,6 +527,28 @@ function selectedScope(){
   });
   return { points, tables };
 }
+// 章節與主題連動：
+// 勾主題 → 自動勾起包含該主題重點的所有章節；取消主題 → 取消那些章節
+// 勾章節 → 某主題的重點全部都在已勾章節內時，主題自動打勾；不完整就取消
+function toggleTopic(tid, on){
+  const t = state.doc.topics.find(x => x.id === tid); if(!t) return;
+  const pts = new Set(t.pointIds);
+  state.doc.chapters.filter(c => c.pointIds.some(id => pts.has(id))).forEach(c => {
+    const box = document.querySelector(`#quizForm input[name=ch][value="${CSS.escape(c.id)}"]`);
+    if(box) box.checked = on;
+  });
+  syncTopics();
+}
+function syncTopics(){
+  const ch = new Set([...document.querySelectorAll('input[name=ch]:checked')].map(x => x.value));
+  const covered = new Set(state.doc.chapters.filter(c => ch.has(c.id)).flatMap(c => c.pointIds));
+  state.doc.topics.forEach(t => {
+    const box = document.querySelector(`#quizForm input[name=tp][value="${CSS.escape(t.id)}"]`);
+    if(box) box.checked = t.pointIds.length > 0 && t.pointIds.every(id => covered.has(id));
+  });
+  updateRangeInfo();
+}
+
 function updateRangeInfo(){
   const s = selectedScope();
   $("rangeInfo").textContent = `已選 ${s.points.length} 個重點、${s.tables.length} 張對照表`;
@@ -715,9 +752,12 @@ $("docFile").addEventListener("change", async (e) => {
   catch(err){ setStatus(st, err.message, true); }
 });
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => renderNotes(b.dataset.view)));
-$("quizForm").addEventListener("change", e => { if(e.target.type === "checkbox") updateRangeInfo(); });
-$("btnAll").addEventListener("click", () => { document.querySelectorAll("#quizForm input[type=checkbox]").forEach(c => c.checked = true); updateRangeInfo(); });
-$("btnNone").addEventListener("click", () => { document.querySelectorAll("#quizForm input[type=checkbox]").forEach(c => c.checked = false); updateRangeInfo(); });
+$("quizForm").addEventListener("change", e => {
+  if(e.target.name === "tp") toggleTopic(e.target.value, e.target.checked);
+  else if(e.target.name === "ch") syncTopics();
+});
+$("btnAll").addEventListener("click", () => { document.querySelectorAll('#quizForm input[name=ch]').forEach(c => c.checked = true); syncTopics(); });
+$("btnNone").addEventListener("click", () => { document.querySelectorAll('#quizForm input[name=ch]').forEach(c => c.checked = false); syncTopics(); });
 $("btnSettings").addEventListener("click", () => { $("userKey").value = store.get("geminiKey"); $("modelSel").value = store.get("model") || FREE_MODELS[0]; $("settingsDlg").showModal(); });
 $("settingsDlg").addEventListener("close", () => {
   const v = $("settingsDlg").returnValue;
