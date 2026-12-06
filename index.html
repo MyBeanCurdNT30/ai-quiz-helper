@@ -34,9 +34,10 @@
   .tabs{display:flex;gap:6px;margin-bottom:10px}
   .tabs button{background:var(--accent-soft);color:var(--accent);padding:6px 12px}
   .tabs button.on{background:var(--accent);color:#fff}
-  .group{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:12px 0}
-  .group h4{margin:0 0 6px;font-size:.98rem}
-  .group ul{margin:0;padding-left:20px}
+  .group{margin:0 0 1.6em}                                   /* 每個章節／主題之間空一行 */
+  .group h4{margin:0 0 4px;font-size:1rem}                   /* 主題（章節）標題 */
+  .group ul{margin:0;padding-left:2em;list-style:none}       /* 內容縮排、不加項目符號 */
+  .group li{margin:0 0 4px}
   .tag{display:inline-block;font-size:.75rem;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:0 6px;margin-right:6px}
   table{border-collapse:collapse;width:100%;margin:6px 0 12px;font-size:.93rem}
   th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
@@ -59,6 +60,15 @@
   dialog::backdrop{background:rgba(0,0,0,.35)}
   footer{max-width:920px;margin:0 auto;padding:0 16px 40px;font-size:.85rem;color:var(--muted)}
   details summary{cursor:pointer;font-weight:600}
+  .hbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .busy{max-width:380px;text-align:center}
+  .busy h2{justify-content:center;margin-bottom:4px}
+  .busy canvas{display:block;margin:8px auto;border-radius:8px;touch-action:none;max-width:100%}
+  .gamebtns{display:flex;justify-content:center;gap:10px;margin-top:4px}
+  .gamebtns button{min-width:70px;font-size:1.1rem;user-select:none;-webkit-user-select:none;touch-action:none}
+  #busyMsg.err{color:var(--warn)}
+  .help ol{padding-left:1.4em} .help li{margin:6px 0}
+  .help .tip{background:var(--accent-soft);border-radius:8px;padding:8px 12px;font-size:.9rem}
 </style>
 </head>
 <body>
@@ -70,7 +80,7 @@
       <h1>AI 複習出題小幫手</h1>
       <p>貼上講義 → 自動整理重點 → 勾選範圍 → 產生考題幫你複習</p>
     </div>
-    <button class="ghost" id="btnSettings" type="button">設定</button>
+    <div class="hbtns"><button class="ghost" id="btnKeyHelp" type="button">如何取得金鑰？</button><button class="ghost" id="btnSettings" type="button">API 設定</button></div>
   </div>
 </header>
 
@@ -162,7 +172,8 @@
 <!-- 設定 -->
 <dialog id="settingsDlg">
   <form method="dialog">
-    <h2>設定</h2>
+    <h2>API 設定</h2>
+    <p class="muted"><a href="#" id="linkKeyHelp">如何取得金鑰？</a></p>
     <p class="muted">預設使用本網站提供的免費額度（大家共用，每人每小時有次數上限）。如果你想用自己的 Gemini 免費額度，可以到 Google AI Studio 申請 API 金鑰後貼在下面。金鑰只存在你自己的瀏覽器，不會傳到本網站。</p>
     <label>我的 Gemini API 金鑰（選填）<br>
       <input type="password" id="userKey" style="width:100%" placeholder="AIza……" autocomplete="off">
@@ -181,6 +192,40 @@
       <button value="cancel" class="ghost">取消</button>
     </div>
   </form>
+</dialog>
+
+<!-- 如何取得金鑰 -->
+<dialog id="keyHelpDlg" class="help">
+  <form method="dialog">
+    <h2>如何取得 Gemini API 金鑰</h2>
+    <p class="muted">不設定也能直接使用本網站。如果想用自己的免費額度（不會和別人搶），可以照下面步驟申請，免費、約 2 分鐘。</p>
+    <ol>
+      <li>打開 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio 的金鑰頁面</a>，用 Google 帳號登入。</li>
+      <li>第一次使用會要你同意服務條款，勾選後按繼續。</li>
+      <li>按右上角的 <b>Create API key</b>（建立 API 金鑰），專案選預設的即可。</li>
+      <li>建立後按金鑰旁的 <b>複製</b> 圖示，金鑰是一串以 <code>AIza</code> 開頭的文字。</li>
+      <li>回到本網站，按右上角 <b>API 設定</b>，把金鑰貼到「我的 Gemini API 金鑰」欄位，按 <b>儲存</b>。</li>
+    </ol>
+    <p class="tip">⚠️ 不要在 Google 那邊設定帳單（Billing），這樣只會用到免費額度，絕對不會被收費。<br>🔒 金鑰只存在你自己的瀏覽器裡，不會傳到本網站；也不要把金鑰給別人或貼到公開的地方。</p>
+    <div class="row"><button value="close">知道了</button></div>
+  </form>
+</dialog>
+
+<!-- 整理中視窗 -->
+<dialog id="busyDlg" class="busy">
+  <h2 id="busyTitle">整理中，請稍後……</h2>
+  <div id="busyMsg" class="muted"></div>
+  <p class="muted" style="margin:6px 0 0">等待的時候來玩「小朋友下樓梯」吧！</p>
+  <canvas id="gameCanvas" width="320" height="400"></canvas>
+  <div class="gamebtns">
+    <button type="button" class="ghost" id="btnGameLeft" aria-label="向左">◀</button>
+    <button type="button" class="ghost hidden" id="btnGameRestart">重新開始</button>
+    <button type="button" class="ghost" id="btnGameRight" aria-label="向右">▶</button>
+  </div>
+  <div class="row" style="justify-content:center">
+    <button type="button" id="btnViewNotes" class="hidden">查看重點</button>
+    <button type="button" id="btnBusyClose" class="hidden">關閉</button>
+  </div>
 </dialog>
 
 <script>
@@ -361,10 +406,10 @@ function chunkPrompt(text, k, n){
 規則：
 1. 只根據講義內容整理，講義沒寫的不要補充或推測。保留專有名詞的完整修飾語（例如「初生細胞壁」不可簡化為「細胞壁」）；英文專有名詞可保留原文並附中文。
 2. 如果內容不是可以讀書複習的資料（例如亂碼、閒聊、廣告），isStudyMaterial 填 false，其他陣列留空。
-3. points：把這一段拆成獨立的重點，每個重點一句到兩句話，id 依序為 p1、p2……；source 填對應的原文片段（20 字以內，前面加上頁碼，例如「p.12 特有率為 26.2%」，要寫出真正的原文，不可只寫「原文」兩字）。重點必須涵蓋這一段每一頁的知識內容，不可只挑開頭；大約每頁一到兩個重點，只有標題、空白或純圖片的頁面可以略過。
-4. chapters：依講義的章節標題或段落分組，每個重點必須屬於一個章節。
-5. tables：可以整理成「A 對應 B」的比較資料（例如「生物 → 細胞壁成分」「反應 → 產物」）。每列的 a 不可重複；只收講義明確寫出的對應。沒有就給空陣列。
-6. title：這份講義的主題名稱。
+3. points：把這一段拆成獨立的重點，每個重點一句到兩句話，id 依序為 p1、p2……；source 填對應的原文片段（20 字以內，前面加上頁碼，例如「p.12 特有率為 26.2%」，要寫出真正的原文，不可只寫「原文」兩字）。重點必須涵蓋這一段每一頁的知識內容，不可只挑開頭；大約每頁一到兩個重點，只有標題、空白或純圖片的頁面可以略過。沒有頁碼標記的文字，則每一項獨立的知識（定義、作用、每一種生物或物質各自的成分、每一個數據）都要拆成各自的重點，不可把好幾種生物或好幾個數據合併成一個重點。
+4. chapters：依講義的章節標題或段落分組，每個重點必須屬於一個章節。章節名稱一律寫成繁體中文：講義是英文或其他語言時要翻譯成繁體中文，保留原本的章節編號（例如「6.1 光合作用是把二氧化碳轉換成單醣」），不要附上英文原文。
+5. tables：可以整理成「A 對應 B」的比較資料（例如「生物 → 細胞壁成分」「反應 → 產物」）。每列的 a 不可重複；只收講義明確寫出的對應。沒有就給空陣列。表格名稱（name）、欄位名稱（colA、colB）和內容都用繁體中文，學名或專有名詞可在中文後面加括號附原文。
+6. title：這份講義的主題名稱（繁體中文）。
 
 講義（第 ${k}／${n} 段）：
 """
@@ -374,10 +419,26 @@ ${text}
 
 function topicPrompt(points){
   return `你是主題分類員。下面是一份講義整理出的所有重點，請建立「跨章節的主題分類」，用繁體中文輸出 JSON。
-規則：主題要是適合複習時勾選的範圍，例如「各反應的差異」「構造的比較」「定義彙整」「重要數據」；建立 3～8 個主題；一個重點可以屬於多個主題；pointIds 只能使用下面出現的 id。
+規則：主題要是適合複習時勾選的範圍，例如「各反應的差異」「構造的比較」「定義彙整」「重要數據」；建立 3～8 個主題；一個重點可以屬於多個主題；pointIds 只能使用下面出現的 id。主題名稱一律用繁體中文，不可使用英文或簡體中文。
 
 重點：
 ${points.map(p => `${p.id}｜${p.text}`).join("\n")}`;
+}
+
+// 主題分類：AI 失敗或分不出來就重試一次，再不行就依重點類型自動分組（保證一定有主題可選）
+async function makeTopics(points){
+  const ids = new Set(points.map(p => p.id));
+  for(let i = 0; i < 2; i++){
+    try{
+      const topics = (await callGemini(topicPrompt(points), TOPIC_SCHEMA, 0.2)).topics
+        .map((t,k) => ({ ...t, id:"t"+(k+1), pointIds:(t.pointIds||[]).filter(x => ids.has(x)) }))
+        .filter(t => t.name && t.pointIds.length);
+      if(topics.length) return topics;
+    }catch(e){}
+  }
+  const byType = {};
+  points.forEach(p => (byType[p.type] = byType[p.type] || []).push(p.id));
+  return Object.entries(byType).map(([type, pointIds], k) => ({ id:"t"+(k+1), name:`${type}彙整`, pointIds }));
 }
 
 async function mapLimit(items, limit, fn){
@@ -398,31 +459,35 @@ async function analyze(e){
   $("btnAnalyze").disabled = true;
   const chunks = splitChunks(text);
   let doneCount = 0;
-  setStatus(st, `AI 正在整理重點（共 ${chunks.length} 段）……`);
+  const progress = (msg) => { setStatus(st, msg); busyProgress(msg); };
+  openBusy();
+  progress(`AI 正在整理重點（共 ${chunks.length} 段）……`);
   try{
     const results = await mapLimit(chunks, CHUNK_PARALLEL, async (c, k) => {
       const r = await callGemini(chunkPrompt(c, k + 1, chunks.length), CHUNK_SCHEMA, 0.2);
-      setStatus(st, `AI 正在整理重點……已完成 ${++doneCount}／${chunks.length} 段`);
+      progress(`AI 正在整理重點……已完成 ${++doneCount}／${chunks.length} 段`);
       return r;
     });
     const doc = mergeChunks(results);
     if(!doc.points.length){
       setStatus(st, "這段內容看起來不是講義或學習資料，整理不出重點。請換一份內容試試。", true);
+      busyDone(false, "這段內容看起來不是講義或學習資料，整理不出重點。請換一份內容試試。");
       return;
     }
-    setStatus(st, "AI 正在做跨章節的主題分類……");
-    try{ doc.topics = (await callGemini(topicPrompt(doc.points), TOPIC_SCHEMA, 0.2)).topics.map((t,i) => ({ ...t, id:"t"+(i+1) })); }
-    catch(err){ doc.topics = []; }
+    progress("AI 正在做跨章節的主題分類……");
+    doc.topics = await makeTopics(doc.points);
     state.doc = normalizeDoc(doc);
     renderNotes("chapter");
     renderRange();
     $("notesCard").classList.remove("hidden");
     $("rangeCard").classList.remove("hidden");
     $("quizCard").classList.add("hidden");
-    setStatus(st, `完成！整理出 ${state.doc.points.length} 個重點、${state.doc.chapters.length} 個章節、${state.doc.topics.length} 個主題、${state.doc.tables.length} 張對照表。`);
-    $("notesCard").scrollIntoView({ behavior:"smooth" });
+    const doneMsg = `整理出 ${state.doc.points.length} 個重點、${state.doc.chapters.length} 個章節、${state.doc.topics.length} 個主題、${state.doc.tables.length} 張對照表。`;
+    setStatus(st, "完成！" + doneMsg);
+    busyDone(true, doneMsg);
   }catch(err){
     setStatus(st, err.message, true);
+    busyDone(false, err.message);
   }finally{
     $("btnAnalyze").disabled = false;
   }
@@ -512,6 +577,28 @@ function selectedScope(){
   });
   return { points, tables };
 }
+// 章節與主題連動：
+// 勾主題 → 自動勾起包含該主題重點的所有章節；取消主題 → 取消那些章節
+// 勾章節 → 某主題的重點全部都在已勾章節內時，主題自動打勾；不完整就取消
+function toggleTopic(tid, on){
+  const t = state.doc.topics.find(x => x.id === tid); if(!t) return;
+  const pts = new Set(t.pointIds);
+  state.doc.chapters.filter(c => c.pointIds.some(id => pts.has(id))).forEach(c => {
+    const box = document.querySelector(`#quizForm input[name=ch][value="${CSS.escape(c.id)}"]`);
+    if(box) box.checked = on;
+  });
+  syncTopics();
+}
+function syncTopics(){
+  const ch = new Set([...document.querySelectorAll('input[name=ch]:checked')].map(x => x.value));
+  const covered = new Set(state.doc.chapters.filter(c => ch.has(c.id)).flatMap(c => c.pointIds));
+  state.doc.topics.forEach(t => {
+    const box = document.querySelector(`#quizForm input[name=tp][value="${CSS.escape(t.id)}"]`);
+    if(box) box.checked = t.pointIds.length > 0 && t.pointIds.every(id => covered.has(id));
+  });
+  updateRangeInfo();
+}
+
 function updateRangeInfo(){
   const s = selectedScope();
   $("rangeInfo").textContent = `已選 ${s.points.length} 個重點、${s.tables.length} 張對照表`;
@@ -715,15 +802,181 @@ $("docFile").addEventListener("change", async (e) => {
   catch(err){ setStatus(st, err.message, true); }
 });
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => renderNotes(b.dataset.view)));
-$("quizForm").addEventListener("change", e => { if(e.target.type === "checkbox") updateRangeInfo(); });
-$("btnAll").addEventListener("click", () => { document.querySelectorAll("#quizForm input[type=checkbox]").forEach(c => c.checked = true); updateRangeInfo(); });
-$("btnNone").addEventListener("click", () => { document.querySelectorAll("#quizForm input[type=checkbox]").forEach(c => c.checked = false); updateRangeInfo(); });
+$("quizForm").addEventListener("change", e => {
+  if(e.target.name === "tp") toggleTopic(e.target.value, e.target.checked);
+  else if(e.target.name === "ch") syncTopics();
+});
+$("btnAll").addEventListener("click", () => { document.querySelectorAll('#quizForm input[name=ch]').forEach(c => c.checked = true); syncTopics(); });
+$("btnNone").addEventListener("click", () => { document.querySelectorAll('#quizForm input[name=ch]').forEach(c => c.checked = false); syncTopics(); });
 $("btnSettings").addEventListener("click", () => { $("userKey").value = store.get("geminiKey"); $("modelSel").value = store.get("model") || FREE_MODELS[0]; $("settingsDlg").showModal(); });
 $("settingsDlg").addEventListener("close", () => {
   const v = $("settingsDlg").returnValue;
   if(v === "save"){ store.set("geminiKey", $("userKey").value.trim()); store.set("model", $("modelSel").value); }
   if(v === "clear"){ store.set("geminiKey", ""); $("userKey").value = ""; }
 });
+/* ========== 整理中視窗 ＋ 小朋友下樓梯 ========== */
+const busy = { open:false, working:false };
+function openBusy(){
+  $("busyTitle").textContent = "整理中，請稍後……";
+  $("busyMsg").textContent = "";
+  $("busyMsg").classList.remove("err");
+  $("btnViewNotes").classList.add("hidden");
+  $("btnBusyClose").classList.add("hidden");
+  busy.open = true; busy.working = true;
+  $("busyDlg").showModal();
+  game.reset();
+}
+function busyProgress(msg){ $("busyMsg").textContent = msg; }
+function busyDone(ok, msg){
+  busy.working = false;
+  $("busyTitle").textContent = ok ? "整理完成！" : "整理失敗";
+  $("busyMsg").textContent = msg;
+  $("busyMsg").classList.toggle("err", !ok);
+  $(ok ? "btnViewNotes" : "btnBusyClose").classList.remove("hidden");
+}
+function closeBusy(){ busy.open = false; game.stop(); $("busyDlg").close(); }
+$("busyDlg").addEventListener("cancel", e => { e.preventDefault(); if(!busy.working) closeBusy(); }); // 整理中不能按 Esc 關閉
+$("btnViewNotes").addEventListener("click", () => { closeBusy(); $("notesCard").scrollIntoView({ behavior:"smooth" }); });
+$("btnBusyClose").addEventListener("click", closeBusy);
+
+const game = (() => {
+  const cv = $("gameCanvas"), g = cv.getContext("2d");
+  const W = cv.width, H = cv.height, PW = 70, PH = 10, CEIL = 14;
+  const TYPES = [["normal",50],["spike",14],["convL",9],["convR",9],["spring",9],["fake",9]];
+  let s, raf = 0, last = 0;
+  const keys = { left:false, right:false };
+  let best = 0; try{ best = +localStorage.getItem("stairsBest") || 0; }catch(e){}
+
+  function pickType(){ let r = Math.random() * 100; for(const [t, w] of TYPES){ if((r -= w) < 0) return t; } return "normal"; }
+  function addPlatform(y, type){ s.plats.push({ x: Math.random() * (W - PW), y, type: type || pickType(), used:false, fallT:0 }); }
+  function reset(){
+    s = { state:"ready", p:{ x:W/2-10, y:120, vx:0, vy:0, w:20, h:24, on:null }, plats:[], hp:10, depth:0, speed:1.1, hurt:0 };
+    for(let y = 160; y < H + 60; y += 62) addPlatform(y, y === 160 ? "normal" : undefined);
+    s.plats[0].x = W/2 - PW/2;
+    s.p.y = s.plats[0].y - s.p.h;
+    keys.left = keys.right = false;
+    if(!raf){ last = performance.now(); raf = requestAnimationFrame(loop); }
+  }
+  function stop(){ cancelAnimationFrame(raf); raf = 0; }
+  function start(){ if(s.state === "ready") s.state = "play"; else if(s.state === "over") { reset(); s.state = "play"; } }
+  function hurt(n){ s.hp -= n; s.hurt = 20; if(s.hp <= 0){ s.hp = 0; gameOver(); } }
+  function gameOver(){
+    s.state = "over";
+    const d = Math.floor(s.depth);
+    if(d > best){ best = d; try{ localStorage.setItem("stairsBest", best); }catch(e){} }
+  }
+  function update(dt){
+    if(s.state !== "play") return;
+    const p = s.p;
+    s.speed = 1.1 + Math.min(1.6, s.depth / 60);         // 越下去越快
+    const rise = s.speed * dt;
+    s.depth += rise / 40;
+    s.plats.forEach(pl => pl.y -= rise);
+    s.plats = s.plats.filter(pl => pl.y > -PH && !(pl.type === "fake" && pl.fallT > 18));
+    const lowest = Math.max(...s.plats.map(pl => pl.y));
+    if(lowest < H) addPlatform(lowest + 55 + Math.random() * 25);
+
+    p.vx = (keys.right ? 3.3 : 0) - (keys.left ? 3.3 : 0);
+    if(p.on){
+      const pl = p.on;
+      if(!s.plats.includes(pl) || p.x + p.w < pl.x || p.x > pl.x + PW){ p.on = null; }
+      else{
+        p.y = pl.y - p.h; p.vy = 0;
+        if(pl.type === "convL") p.vx -= 1.6;
+        if(pl.type === "convR") p.vx += 1.6;
+        if(pl.type === "fake"){ pl.fallT += dt; if(pl.fallT > 12){ p.on = null; } }
+      }
+    }
+    if(!p.on){
+      p.vy = Math.min(p.vy + 0.42 * dt, 7.5);
+      const prevBottom = p.y + p.h;
+      p.y += p.vy * dt;
+      if(p.vy >= 0){
+        for(const pl of s.plats){
+          if(p.x + p.w > pl.x + 3 && p.x < pl.x + PW - 3 && prevBottom <= pl.y + rise + 1 && p.y + p.h >= pl.y){
+            p.y = pl.y - p.h; p.vy = 0;
+            if(pl.type === "spring"){ p.vy = -8.5; pl.used = true; break; }
+            p.on = pl;
+            if(!pl.used){ pl.used = true; if(pl.type === "spike") hurt(4); else if(s.hp < 10) s.hp++; }
+            break;
+          }
+        }
+      }
+    }
+    p.x = Math.max(0, Math.min(W - p.w, p.x + p.vx * dt));
+    if(p.y < CEIL){ hurt(4); p.y = CEIL + 2; p.vy = 2; p.on = null; }   // 撞到天花板尖刺
+    if(p.y > H) { s.hp = 0; gameOver(); }
+    if(s.hurt > 0) s.hurt -= dt;
+  }
+  function draw(){
+    g.fillStyle = "#18241e"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#c9d6cf";                                  // 天花板尖刺
+    for(let x = 0; x < W; x += 12){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 6, CEIL); g.lineTo(x + 12, 0); g.fill(); }
+    for(const pl of s.plats){
+      const col = { normal:"#7fc79a", spike:"#e0705a", convL:"#8fa6d9", convR:"#8fa6d9", spring:"#f2c14e", fake:"#8a8f8c" }[pl.type];
+      g.globalAlpha = pl.type === "fake" && pl.fallT > 0 ? Math.max(0.2, 1 - pl.fallT / 18) : 1;
+      g.fillStyle = col; g.fillRect(pl.x, pl.y, PW, PH);
+      g.fillStyle = "rgba(0,0,0,.35)";
+      if(pl.type === "spike") for(let x = pl.x; x < pl.x + PW; x += 10){ g.beginPath(); g.moveTo(x, pl.y); g.lineTo(x + 5, pl.y - 7); g.lineTo(x + 10, pl.y); g.fillStyle = "#e0705a"; g.fill(); }
+      if(pl.type === "convL" || pl.type === "convR"){ g.fillStyle = "#24324f"; g.font = "9px sans-serif"; g.fillText(pl.type === "convL" ? "◀ ◀ ◀" : "▶ ▶ ▶", pl.x + 18, pl.y + 8); }
+      if(pl.type === "spring"){ g.fillStyle = "#7a5b12"; g.fillRect(pl.x + 6, pl.y + 3, PW - 12, 2); }
+      g.globalAlpha = 1;
+    }
+    const p = s.p;                                            // 小朋友
+    if(!(s.hurt > 0 && Math.floor(s.hurt / 3) % 2)){
+      g.fillStyle = "#ffd9b3"; g.beginPath(); g.arc(p.x + 10, p.y + 6, 6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#4aa3df"; g.fillRect(p.x + 4, p.y + 12, 12, 8);
+      g.fillStyle = "#2d3a33"; g.fillRect(p.x + 5, p.y + 20, 4, 4); g.fillRect(p.x + 11, p.y + 20, 4, 4);
+      g.fillStyle = "#2d3a33"; g.fillRect(p.x + 7, p.y + 5, 2, 2); g.fillRect(p.x + 11, p.y + 5, 2, 2);
+    }
+    g.fillStyle = "#fff"; g.font = "bold 14px sans-serif";    // 分數與血量
+    g.fillText(`地下 ${Math.floor(s.depth)} 層`, 8, CEIL + 18);
+    g.fillText(`最佳 ${best} 層`, W - 92, CEIL + 18);
+    for(let i = 0; i < 10; i++){ g.fillStyle = i < s.hp ? "#e0705a" : "#3d4a43"; g.fillRect(8 + i * 11, CEIL + 26, 9, 6); }
+    if(s.state !== "play"){
+      g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(0, H/2 - 52, W, 104);
+      g.fillStyle = "#fff"; g.textAlign = "center";
+      if(s.state === "ready"){
+        g.font = "bold 18px sans-serif"; g.fillText("小朋友下樓梯", W/2, H/2 - 18);
+        g.font = "13px sans-serif"; g.fillText("← → 移動，或按下方按鈕", W/2, H/2 + 6); g.fillText("按任一方向開始", W/2, H/2 + 26);
+      }else{
+        g.font = "bold 18px sans-serif"; g.fillText(`遊戲結束：地下 ${Math.floor(s.depth)} 層`, W/2, H/2 - 14);
+        g.font = "13px sans-serif"; g.fillText("按「重新開始」或空白鍵再玩一次", W/2, H/2 + 14);
+      }
+      g.textAlign = "left";
+    }
+    $("btnGameRestart").classList.toggle("hidden", s.state !== "over");
+  }
+  function loop(t){
+    const dt = Math.min(3, (t - last) / 16.67); last = t;
+    update(dt); draw();
+    raf = requestAnimationFrame(loop);
+  }
+  // 鍵盤
+  window.addEventListener("keydown", e => {
+    if(!busy.open) return;
+    if(e.key === "ArrowLeft"){ keys.left = true; start(); e.preventDefault(); }
+    if(e.key === "ArrowRight"){ keys.right = true; start(); e.preventDefault(); }
+    if(e.key === " " && s.state !== "play"){ start(); e.preventDefault(); }
+  });
+  window.addEventListener("keyup", e => {
+    if(e.key === "ArrowLeft") keys.left = false;
+    if(e.key === "ArrowRight") keys.right = false;
+  });
+  // 觸控／滑鼠按鈕（按住移動）
+  [["btnGameLeft","left"],["btnGameRight","right"]].forEach(([id, k]) => {
+    const b = $(id);
+    b.addEventListener("pointerdown", e => { e.preventDefault(); keys[k] = true; start(); b.setPointerCapture(e.pointerId); });
+    ["pointerup","pointercancel","pointerleave"].forEach(ev => b.addEventListener(ev, () => keys[k] = false));
+  });
+  $("btnGameRestart").addEventListener("click", () => { reset(); s.state = "play"; });
+  reset(); stop();
+  return { reset, stop, _state: () => s };
+})();
+
+/* ========== 金鑰教學 ========== */
+$("btnKeyHelp").addEventListener("click", () => $("keyHelpDlg").showModal());
+$("linkKeyHelp").addEventListener("click", e => { e.preventDefault(); $("settingsDlg").close(); $("keyHelpDlg").showModal(); });
 </script>
 </body>
 </html>
