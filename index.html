@@ -159,6 +159,7 @@
       <div class="row">
         <button type="submit" id="btnSubmit">交卷</button>
         <button type="button" class="ghost" id="btnRetry">換一組題目</button>
+        <button type="button" class="ghost" id="btnExport">匯出考題（文字檔）</button>
       </div>
     </form>
     <div id="scoreBox"></div>
@@ -232,7 +233,7 @@
 "use strict";
 
 /* ========== 設定 ========== */
-const API_BASE = "https://ai-quiz-helper.akame50419.workers.dev";   // GitHub Pages 版：呼叫 Cloudflare Worker
+const API_BASE = "https://ai-quiz-helper.akame50419.workers.dev";                       // 網頁和 Worker 在同一個網址時留空
 const FREE_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash"]; // 只允許免費方案模型（第一個為預設）
 const TIMEOUT_MS = 50000;            // 單次請求最長等待時間
 const MAX_CHARS = 60000;
@@ -754,6 +755,23 @@ function renderQuiz(){
     </div>`).join("");
 }
 
+function exportQuiz(){
+  if(!state.quiz.length) return;
+  const title = (state.doc && state.doc.title) || "考題";
+  const lines = [`${title}｜複習考題（共 ${state.quiz.length} 題）`, ""];
+  state.quiz.forEach((q,i) => {
+    lines.push(`${i+1}. ${q.stem}`);
+    q.options.forEach((o,j) => lines.push(`   (${LETTERS[j]}) ${o}`));
+    lines.push("");
+  });
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type:"text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${title.replace(/[\\/:*?"<>|]/g, "_").slice(0,40)}_考題.txt`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 function submitQuiz(e){
   e.preventDefault();
   let score = 0, unanswered = 0;
@@ -791,6 +809,7 @@ $("inputForm").addEventListener("submit", analyze);
 $("quizForm").addEventListener("submit", makeQuiz);
 $("answerForm").addEventListener("submit", submitQuiz);
 $("btnRetry").addEventListener("click", () => makeQuiz());
+$("btnExport").addEventListener("click", exportQuiz);
 $("btnSample").addEventListener("click", () => { $("docText").value = SAMPLE; updateCount(); });
 $("docText").addEventListener("input", updateCount);
 function updateCount(){ $("charCount").textContent = `${$("docText").value.length} 字`; }
