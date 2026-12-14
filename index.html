@@ -69,6 +69,95 @@
   #busyMsg.err{color:var(--warn)}
   .help ol{padding-left:1.4em} .help li{margin:6px 0}
   .help .tip{background:var(--accent-soft);border-radius:8px;padding:8px 12px;font-size:.9rem}
+  /* 講義庫 */
+  .lib-doc{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}
+  .lib-doc .head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .lib-doc .head b{font-size:1rem}
+  .lib-doc button{padding:5px 12px;font-size:.88rem}
+  .lib-quiz{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.9rem;padding:4px 0 4px 1em;border-top:1px dashed var(--line)}
+  .lib-quiz span{flex:1;min-width:200px}
+  button.danger{background:transparent;color:var(--warn);border:1px solid var(--warn)}
+  /* 龍之試煉：地牢背景 */
+  .boss{background:#141016;color:#f4f1ff;border-radius:12px;overflow:hidden;margin-top:10px}
+  @media (max-width:640px){section.card#quizCard{padding:14px 10px}}
+  .arena{position:relative;padding:14px 16px 16px;min-height:600px;overflow:hidden;
+    background:
+      radial-gradient(ellipse at 50% 42%,rgba(255,170,60,.20) 0%,rgba(0,0,0,0) 45%),
+      linear-gradient(to bottom,rgba(0,0,0,.55) 0%,rgba(0,0,0,.05) 35%,rgba(0,0,0,.25) 62%,rgba(0,0,0,.7) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='48'%3E%3Crect width='96' height='48' fill='%23221d24'/%3E%3Cg fill='%23332c36' stroke='%23181418' stroke-width='3'%3E%3Crect x='1' y='1' width='46' height='22' rx='2'/%3E%3Crect x='49' y='1' width='46' height='22' rx='2'/%3E%3Crect x='-23' y='25' width='46' height='22' rx='2'/%3E%3Crect x='25' y='25' width='46' height='22' rx='2'/%3E%3Crect x='73' y='25' width='46' height='22' rx='2'/%3E%3C/g%3E%3Cpath d='M8 8h10M60 14h8M36 34h12M88 38h6' stroke='%233d353f' stroke-width='2'/%3E%3C/svg%3E");}
+  .arena::before{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;pointer-events:none;
+    background:linear-gradient(to bottom,#2a2228 0,#1b161b 6px,#161216 100%);
+    background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 2px,transparent 2px 70px),linear-gradient(to bottom,#2b2329,#120f13)}
+  .arena > *{position:relative;z-index:1}
+  .torch{position:absolute;top:120px;width:16px;height:46px;z-index:0;background:linear-gradient(#6b4a2a,#3a2716);border-radius:3px}
+  .torch.l{left:22px} .torch.r{right:22px}
+  .torch::before{content:"";position:absolute;left:50%;top:-30px;width:26px;height:36px;margin-left:-13px;border-radius:50% 50% 45% 45%;
+    background:radial-gradient(circle at 50% 70%,#fff6c2 0 18%,#ffc23a 40%,#ff6a1a 70%,rgba(255,80,0,0) 72%);animation:flame .18s infinite alternate}
+  .torch::after{content:"";position:absolute;left:50%;top:-80px;width:170px;height:170px;margin-left:-85px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,160,50,.28),rgba(255,120,30,0) 65%);animation:glow 1.3s infinite alternate}
+  @media (max-width:640px){.torch{display:none}}
+  .arena.shake{animation:shake .4s}
+  .arena.ouch::after{content:"";position:absolute;inset:0;background:rgba(220,40,40,.38);pointer-events:none;z-index:5;animation:fade .5s forwards}
+  .arena.flash::after{content:"";position:absolute;inset:0;background:rgba(255,200,90,.65);pointer-events:none;z-index:5;animation:fade 1s forwards}
+  .bhud{display:flex;align-items:center;gap:10px;font-size:.9rem}
+  .bhud .name{font-weight:700;white-space:nowrap;color:#ffd77a}
+  .hpbar{flex:1;height:14px;background:#3a2a2a;border-radius:7px;overflow:hidden;border:1px solid #6e4b3a}
+  .hpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f2c14e,#7ee2a8);transition:width .5s}
+  .bclose{background:rgba(0,0,0,.3);border:1px solid #9c8a7a;color:#eadccf;padding:3px 10px;font-size:.85rem}
+    .bstage{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:8px}
+  .bubble{position:relative;background:#fbf5e6;color:#2b2418;border:2px solid #8a6d2f;border-radius:14px;padding:12px 16px;max-width:640px;width:100%;min-height:64px;font-weight:600;line-height:1.55;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+  .bubble::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-12px;border:12px solid transparent;border-bottom:0;border-top-color:#8a6d2f}
+  .bubble .who{display:block;font-size:.78rem;color:#a3361f;margin-bottom:2px}
+  .dragon{position:relative;width:450px;height:252px;margin-top:8px}
+  .dragon img{width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+  .dragon.happy img{animation:hop .5s}
+  .dragon.done img{animation:hop .5s 3}
+  .dragon.sad img{animation:tilt .6s}
+  .dmg{position:absolute;top:120px;left:50%;font-size:1.8rem;font-weight:800;color:#ffd166;text-shadow:0 2px 0 #b5442a;pointer-events:none;animation:rise 1s forwards;white-space:nowrap;z-index:6}
+  .dmg.miss{color:#ffb3a7;text-shadow:0 2px 0 #5a1010}
+  .dmg.good{color:#9ff0c0;text-shadow:0 2px 0 #1d6b44}
+  .items{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:.88rem}
+  .items button{background:rgba(255,255,255,.08);border:1px solid #9c8a7a;color:#f4ead2;padding:4px 10px;font-size:.85rem}
+  .items button:not(:disabled):hover{background:rgba(255,215,122,.2)}
+  .acard.glow{border-color:#ffd166;box-shadow:0 0 0 3px #ffd166,0 0 18px #ffd166,0 4px 0 #8a6d2f}
+  .acard.gone{visibility:hidden}
+  .reward{display:inline-block;background:#2c2545;border:2px solid #ffd166;border-radius:12px;padding:10px 18px;margin:6px 0 10px}
+  .reward .pot{font-size:2.4rem;display:block}
+  .pstat{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:.92rem;gap:8px}
+  .hearts{font-size:1.25rem;letter-spacing:2px}
+  .combo{font-weight:800;color:#ffd166}
+  .hand{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+  @media (max-width:640px){.hand{grid-template-columns:1fr 1fr}.dragon{width:300px;height:168px}}
+  .acard{position:relative;background:linear-gradient(160deg,#fffdf6,#f1e7cf);color:#2b2418;border:2px solid #c9a75a;border-radius:12px;padding:22px 10px 12px;min-height:110px;text-align:left;font-size:.93rem;line-height:1.45;box-shadow:0 4px 0 #8a6d2f;transition:transform .15s}
+  .acard:hover:not(:disabled){transform:translateY(-8px) rotate(-1deg)}
+  .acard .key{position:absolute;top:5px;left:8px;font-size:.72rem;color:#9b7a35;font-weight:700}
+  .acard:disabled{opacity:1;cursor:default}
+  .acard.fly{animation:fly .4s forwards}
+  .acard.right{border-color:#2fa86b;box-shadow:0 0 0 3px #2fa86b,0 4px 0 #1d6b44}
+  .acard.wrong{border-color:#d9534f;opacity:.55}
+  .acard.dim{opacity:.35}
+  .bexplain{margin-top:12px;background:rgba(30,22,26,.92);border:1px solid #6e4b3a;border-radius:10px;padding:10px 14px;font-size:.9rem}
+  .bexplain b.ok{color:#7ee2a8} .bexplain b.ng{color:#ff8f8f}
+  .bexplain .row{margin-top:8px}
+  .bresult{text-align:center;padding:40px 10px}
+  .bresult h2{justify-content:center;font-size:1.6rem}
+  .bresult .big{font-size:3rem}
+  .bresult ul{list-style:none;padding:0;line-height:2}
+  .quizready{font-size:1.05rem;margin:6px 0}
+  @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+  @keyframes tilt{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}70%{transform:rotate(2deg)}}
+  @keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.035)}}
+  @keyframes hover2{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  @keyframes rise2{0%{transform:translateY(60px) scale(.7);opacity:0}60%{transform:translateY(-12px) scale(1.08);opacity:1}100%{transform:translateY(0) scale(1)}}
+  @keyframes hit{0%{transform:translateX(0);filter:brightness(2.5) saturate(0)}25%{transform:translateX(-14px)}50%{transform:translateX(12px)}75%{transform:translateX(-6px)}100%{transform:translateX(0)}}
+  @keyframes lunge{0%{transform:scale(1)}40%{transform:scale(1.22) translateY(26px)}100%{transform:scale(1)}}
+  @keyframes die{to{transform:translateY(40px) scale(.3) rotate(25deg);opacity:0}}
+  @keyframes rise{0%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-70px);opacity:0}}
+  @keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-8px,4px)}40%{transform:translate(8px,-4px)}60%{transform:translate(-6px,2px)}80%{transform:translate(6px,-2px)}}
+  @keyframes fade{to{opacity:0}}
+  @keyframes fly{to{transform:translateY(-280px) scale(.5) rotate(20deg);opacity:0}}
+  @keyframes flame{from{transform:scale(1,1) translateY(0)}to{transform:scale(.88,1.1) translateY(-2px)}}
+  @keyframes glow{from{opacity:.7}to{opacity:1}}
 </style>
 </head>
 <body>
@@ -92,10 +181,18 @@
       <li>在「輸入講義」貼上文字，或上傳 .txt／.pdf／.docx 檔，按「整理重點」。</li>
       <li>AI 會整理出重點筆記、章節列表、主題分類，以及可以比較的對照表。</li>
       <li>在「選擇考試範圍」勾選要考的章節或主題，設定題數後按「產生考題」。</li>
-      <li>作答完按「交卷」，會顯示分數、正確答案、解析與出處。</li>
+      <li>題目產生後會進入「龍之試煉」：阿龍講出題目，你打出手上的答案牌。答對進度前進，答錯用掉一次機會並顯示正確答案、解析與出處；進度全部完成可以拿到隨機藥水道具。</li>
     </ol>
     <p class="muted">配對題由程式直接從對照表產生（答案保證正確）；觀念題由 AI 出題後，再由 AI 逐題檢查，有疑慮的題目會自動剔除。</p>
   </details>
+
+  <!-- 我的講義庫（存在瀏覽器裡） -->
+  <section class="card hidden" id="libCard">
+    <h2>📚 我的講義庫</h2>
+    <p class="muted" style="margin:0">整理過的講義和做過的題目會存在這台電腦的瀏覽器裡，下次直接開啟，不用重新上傳。</p>
+    <div id="libList"></div>
+    <div class="row"><button type="button" class="danger" id="btnLibClear">清除全部紀錄</button></div>
+  </section>
 
   <!-- 輸入表單 -->
   <section class="card">
@@ -150,19 +247,45 @@
     </form>
   </section>
 
-  <!-- 結果顯示區：測驗 -->
+  <!-- 結果顯示區：龍之試煉 -->
   <section class="card hidden" id="quizCard">
-    <h2><span class="step">4</span>測驗</h2>
+    <h2><span class="step">4</span>龍之試煉</h2>
     <div id="quizNote" class="muted"></div>
-    <form id="answerForm">
-      <div id="quizList"></div>
-      <div class="row">
-        <button type="submit" id="btnSubmit">交卷</button>
-        <button type="button" class="ghost" id="btnRetry">換一組題目</button>
-        <button type="button" class="ghost" id="btnExport">匯出考題（文字檔）</button>
+    <div id="bossDlg" class="boss">
+  <div class="arena" id="arena">
+    <span class="torch l"></span><span class="torch r"></span>
+    <div class="bhud">
+      <span class="name" id="bossName">阿龍的試煉</span>
+      <span>進度</span>
+      <div class="hpbar"><i id="bossHp"></i></div>
+      <span id="bossHpText"></span>
+    </div>
+    <div id="bossPlay">
+      <div class="bstage">
+        <div class="bubble"><span class="who" id="bossWho">阿龍：</span><span id="bossSay"></span></div>
+        <div class="dragon" id="bossFig"><img id="dragonImg" alt="趴在金幣堆上的阿龍" src="data:image/png;base64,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"></div>
+        <div id="dmgLayer"></div>
       </div>
-    </form>
-    <div id="scoreBox"></div>
+      <div class="pstat">
+        <span>剩餘機會 <span class="hearts" id="playerHearts"></span></span>
+        <span class="combo" id="comboText"></span>
+      </div>
+      <div class="items" id="itemBar">
+        <span>道具：</span>
+        <button type="button" data-item="skip" title="直接跳過這一題，進度照算">⏭️ 跳過題目藥水 ×<b>0</b></button>
+        <button type="button" data-item="hint" title="去掉兩個錯誤答案">💡 提示藥水 ×<b>0</b></button>
+        <button type="button" data-item="answer" title="讓正確答案發光">✨ 答案藥水 ×<b>0</b></button>
+      </div>
+      <div class="hand" id="hand"></div>
+      <div class="bexplain hidden" id="bossExplain"></div>
+    </div>
+    <div class="bresult hidden" id="bossResult"></div>
+  </div>
+    </div>
+    <div class="row">
+      <button type="button" class="ghost" id="btnRetry">換一組題目</button>
+      <button type="button" class="ghost" id="btnExport">匯出考題（文字檔）</button>
+    </div>
   </section>
 </main>
 
@@ -212,11 +335,12 @@
   </form>
 </dialog>
 
+
 <!-- 整理中視窗 -->
 <dialog id="busyDlg" class="busy">
   <h2 id="busyTitle">整理中，請稍後……</h2>
   <div id="busyMsg" class="muted"></div>
-  <p class="muted" style="margin:6px 0 0">等待的時候來玩「小朋友下樓梯」吧！</p>
+  <p class="muted" style="margin:6px 0 0">等待的時候來玩「冒險者下樓梯」吧！</p>
   <canvas id="gameCanvas" width="320" height="400"></canvas>
   <div class="gamebtns">
     <button type="button" class="ghost" id="btnGameLeft" aria-label="向左">◀</button>
@@ -243,7 +367,7 @@ const store = {
   get(k){ try{ return localStorage.getItem(k) || ""; }catch(e){ return ""; } },
   set(k,v){ try{ v ? localStorage.setItem(k,v) : localStorage.removeItem(k); }catch(e){} }
 };
-let state = { doc:null, quiz:[], dropped:0 };
+let state = { doc:null, quiz:[], dropped:0, docId:"", quizId:"", fileName:"", forceReanalyze:false };
 
 /* ========== 共用工具 ========== */
 function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -457,6 +581,16 @@ async function analyze(e){
   if(!text){ setStatus(st, "請先貼上講義內容或上傳檔案。", true); return; }
   if(text.replace(/\[第 \d+ 頁\]/g, "").trim().length < 30){ setStatus(st, "內容太短了（至少 30 字），AI 無法整理出重點。", true); return; }
   if(text.length > MAX_CHARS){ setStatus(st, `內容太長（${text.length} 字），請分段貼上，每次 ${MAX_CHARS} 字以內。`, true); return; }
+  const hash = textHash(text);
+  const saved = lib.load().docs.find(d => d.hash === hash);
+  if(saved && !state.forceReanalyze){
+    openSavedDoc(saved.id);
+    st.innerHTML = `這份講義之前整理過，已直接從講義庫載入（不用再等 AI）。<button type="button" class="ghost" id="btnForce" style="padding:3px 10px;margin-left:6px">仍要重新整理</button>`;
+    st.classList.remove("err");
+    $("btnForce").addEventListener("click", () => { state.forceReanalyze = true; $("inputForm").requestSubmit(); });
+    return;
+  }
+  state.forceReanalyze = false;
   $("btnAnalyze").disabled = true;
   const chunks = splitChunks(text);
   let doneCount = 0;
@@ -478,11 +612,12 @@ async function analyze(e){
     progress("AI 正在做跨章節的主題分類……");
     doc.topics = await makeTopics(doc.points);
     state.doc = normalizeDoc(doc);
+    state.docId = saveDoc(hash, state.doc);
     renderNotes("chapter");
     renderRange();
     $("notesCard").classList.remove("hidden");
     $("rangeCard").classList.remove("hidden");
-    $("quizCard").classList.add("hidden");
+    $("quizCard").classList.add("hidden"); closeBoss();
     const doneMsg = `整理出 ${state.doc.points.length} 個重點、${state.doc.chapters.length} 個章節、${state.doc.topics.length} 個主題、${state.doc.tables.length} 張對照表。`;
     setStatus(st, "完成！" + doneMsg);
     busyDone(true, doneMsg);
@@ -734,9 +869,11 @@ async function makeQuiz(e){
     if(ai.dropped) notes.push(`AI 檢查時發現 ${ai.dropped} 題答案有疑慮，已自動剔除。`);
     $("quizNote").textContent = notes.join(" ");
     renderQuiz();
+    state.quizId = saveQuiz(state.quiz);
     setStatus(st, `完成！共 ${state.quiz.length} 題。`);
     $("quizCard").classList.remove("hidden");
     $("quizCard").scrollIntoView({ behavior:"smooth" });
+    startBoss();
   }catch(err){
     setStatus(st, err.message, true);
   }finally{
@@ -745,14 +882,9 @@ async function makeQuiz(e){
 }
 
 function renderQuiz(){
-  $("scoreBox").innerHTML = "";
-  $("btnSubmit").disabled = false;
-  $("quizList").innerHTML = state.quiz.map((q,i) => `
-    <div class="q" id="q${i}">
-      <div class="stem">${i+1}. <span class="tag">${esc(q.kind)}</span>${esc(q.stem)}</div>
-      ${q.options.map((o,j) => `<label data-l="${LETTERS[j]}"><input type="radio" name="a${i}" value="${LETTERS[j]}"> (${LETTERS[j]}) ${esc(o)}</label>`).join("")}
-      <div class="explain"></div>
-    </div>`).join("");
+  const ai = state.quiz.filter(q => q.kind === "觀念題").length;
+  const notes = $("quizNote").textContent;
+  $("quizNote").textContent = `共 ${state.quiz.length} 題（觀念題 ${ai}、配對題 ${state.quiz.length - ai}）。` + (notes.startsWith("共 ") ? "" : notes);
 }
 
 function exportQuiz(){
@@ -772,30 +904,321 @@ function exportQuiz(){
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-function submitQuiz(e){
-  e.preventDefault();
-  let score = 0, unanswered = 0;
-  state.quiz.forEach((q,i) => {
-    const box = $("q"+i);
-    const picked = box.querySelector(`input[name=a${i}]:checked`)?.value;
-    if(!picked) unanswered++;
-    if(picked === q.answer) score++;
-    box.classList.add("done");
-    box.querySelectorAll("label").forEach(l => {
-      l.classList.toggle("right", l.dataset.l === q.answer);
-      l.classList.toggle("wrong", l.dataset.l === picked && picked !== q.answer);
-      l.querySelector("input").disabled = true;
-    });
-    box.querySelector(".explain").innerHTML =
-      `<b>${picked === q.answer ? "✔ 答對" : (picked ? "✘ 答錯" : "未作答")}，正確答案：${q.answer}</b><br>${esc(q.explain)}<br><span class="muted">出處：${esc(q.source)}</span>`;
-  });
-  const pct = Math.round(score / state.quiz.length * 100);
-  $("scoreBox").innerHTML = `<div class="score">得分：${score} / ${state.quiz.length}（${pct} 分）</div>` +
-    (unanswered ? `<p class="muted">有 ${unanswered} 題未作答。</p>` : "") +
-    `<p class="muted">答錯的題目可以回到「重點筆記」對照原文複習，或按「換一組題目」再練習。</p>`;
-  $("btnSubmit").disabled = true;
-  $("scoreBox").scrollIntoView({ behavior:"smooth" });
+/* ========== 講義庫：存在瀏覽器 localStorage ========== */
+// cookie 每個只能存約 4KB，放不下整份講義，所以改用同樣存在瀏覽器裡、容量約 5MB 的 localStorage
+const LIB_KEY = "quizLib_v1", MAX_DOCS = 20, MAX_QUIZZES = 40;
+const lib = {
+  load(){
+    try{ const d = JSON.parse(localStorage.getItem(LIB_KEY) || "{}"); return { docs: d.docs || [], quizzes: d.quizzes || [] }; }
+    catch(e){ return { docs:[], quizzes:[] }; }
+  },
+  save(d){
+    d.docs = d.docs.slice(0, MAX_DOCS);
+    const docIds = new Set(d.docs.map(x => x.id));
+    d.quizzes = d.quizzes.filter(q => docIds.has(q.docId)).slice(0, MAX_QUIZZES);
+    for(let tries = 0; tries < 30; tries++){
+      try{ localStorage.setItem(LIB_KEY, JSON.stringify(d)); return true; }
+      catch(e){                                   // 空間不夠：先刪最舊的題目，再刪最舊的講義
+        if(d.quizzes.length > 1) d.quizzes.pop();
+        else if(d.docs.length > 1){ const old = d.docs.pop(); d.quizzes = d.quizzes.filter(q => q.docId !== old.id); }
+        else return false;
+      }
+    }
+    return false;
+  }
+};
+function textHash(t){                             // 簡單的雜湊，用來辨認「同一份講義」
+  let h = 2166136261;
+  for(let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16) + "_" + t.length;
 }
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function saveDoc(hash, doc){
+  const d = lib.load();
+  const old = d.docs.find(x => x.hash === hash);
+  const id = old ? old.id : newId();
+  d.docs = [{ id, hash, title: doc.title, fileName: state.fileName || "", at: Date.now(), doc }, ...d.docs.filter(x => x.hash !== hash)];
+  lib.save(d); renderLib();
+  return id;
+}
+function saveQuiz(questions){
+  if(!state.docId) return "";
+  const d = lib.load(), id = newId();
+  d.quizzes.unshift({ id, docId: state.docId, at: Date.now(), questions, results: [] });
+  lib.save(d); renderLib();
+  return id;
+}
+function saveResult(mode, score, total, win){
+  if(!state.quizId) return;
+  const d = lib.load(), q = d.quizzes.find(x => x.id === state.quizId);
+  if(!q) return;
+  q.results.push({ mode, score, total, win, at: Date.now() });
+  lib.save(d); renderLib();
+}
+const fmtTime = t => new Date(t).toLocaleString("zh-TW", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit", hour12:false });
+function renderLib(){
+  const d = lib.load();
+  $("libCard").classList.toggle("hidden", !d.docs.length);
+  $("libList").innerHTML = d.docs.map(doc => {
+    const qs = d.quizzes.filter(q => q.docId === doc.id);
+    return `<div class="lib-doc">
+      <div class="head">
+        <span><b>${esc(doc.title)}</b> <span class="muted">${doc.fileName ? esc(doc.fileName) + "・" : ""}${fmtTime(doc.at)}・${doc.doc.points.length} 個重點</span></span>
+        <span><button type="button" data-act="open" data-id="${doc.id}">開啟</button> <button type="button" class="danger" data-act="del" data-id="${doc.id}">刪除</button></span>
+      </div>
+      ${qs.map(q => {
+        const best = q.results.length ? Math.max(...q.results.map(r => r.score)) : null;
+        const last = q.results[q.results.length - 1];
+        return `<div class="lib-quiz"><span>📝 ${fmtTime(q.at)} 出的 ${q.questions.length} 題${best === null ? "・還沒作答" : `・挑戰 ${q.results.length} 次・最佳 ${best}/${q.questions.length}（第一次就答對）${last.win === false ? "・上次機會用完" : last.win ? "・上次完成試煉" : ""}`}</span>
+          <button type="button" class="ghost" data-act="boss" data-id="${q.id}">🐉 再挑戰一次</button></div>`;
+      }).join("")}
+    </div>`;
+  }).join("");
+}
+function showDoc(){
+  renderNotes("chapter"); renderRange();
+  $("notesCard").classList.remove("hidden");
+  $("rangeCard").classList.remove("hidden");
+}
+function openSavedDoc(id){
+  const rec = lib.load().docs.find(x => x.id === id); if(!rec) return false;
+  state.doc = rec.doc; state.docId = rec.id; state.quiz = []; state.quizId = "";
+  showDoc();
+  $("quizCard").classList.add("hidden"); closeBoss();
+  return true;
+}
+function openSavedQuiz(id){
+  const d = lib.load(), q = d.quizzes.find(x => x.id === id); if(!q) return;
+  openSavedDoc(q.docId);
+  state.quiz = q.questions; state.quizId = q.id; state.dropped = 0;
+  $("quizNote").textContent = `這是 ${fmtTime(q.at)} 出的題目。`;
+  state.dropped = 0;
+  renderQuiz();
+  $("quizCard").classList.remove("hidden");
+  startBoss();
+}
+$("libList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if(!b) return;
+  const { act, id } = b.dataset;
+  if(act === "open"){ openSavedDoc(id); $("notesCard").scrollIntoView({ behavior:"smooth" }); }
+  else if(act === "boss") openSavedQuiz(id);
+  else if(act === "del"){
+    if(b.dataset.sure !== "1"){ b.dataset.sure = "1"; b.textContent = "確定刪除？"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "刪除"; }, 3000); return; }
+    const d = lib.load(); d.docs = d.docs.filter(x => x.id !== id); lib.save(d);
+    if(state.docId === id) state.docId = "";
+    renderLib();
+  }
+});
+$("btnLibClear").addEventListener("click", e => {
+  const b = e.currentTarget;
+  if(b.dataset.sure !== "1"){ b.dataset.sure = "1"; b.textContent = "再按一次確定清除"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "清除全部紀錄"; }, 3000); return; }
+  try{ localStorage.removeItem(LIB_KEY); }catch(err){}
+  state.docId = ""; state.quizId = ""; b.dataset.sure = ""; b.textContent = "清除全部紀錄";
+  renderLib();
+});
+
+/* ========== 龍之試煉：阿龍 ========== */
+// 龍講出題目，玩家打出手中的答案牌。答對＝進度 +1，答錯＝用掉一次機會，答錯的題目隔兩題會再出現（錯題復活）
+// 每題都答對一次（或用道具跳過）進度就完成，會隨機獲得一瓶藥水；機會用完就結束這次試煉
+const CHANCES = 5;
+const DRAGON = "阿龍";
+const DRAGON_FRAMES = [$("dragonImg").src, "data:image/png;base64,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"];
+const ITEMS = {
+  skip:   { name: "跳過題目藥水", icon: "⏭️", desc: "直接跳過一題，進度照算" },
+  hint:   { name: "提示藥水",     icon: "💡", desc: "去掉兩個錯誤答案" },
+  answer: { name: "答案藥水",     icon: "✨", desc: "讓正確答案發光" }
+};
+const LINES = {
+  intro: "你好呀，冒險者！我在這裡守著金幣好久了，好無聊……陪我複習一下講義吧！答對我的問題，進度就會前進，全部完成我就送你一瓶藥水！",
+  ok: ["答對了！你記得很清楚呢！", "不錯喔～", "嗯嗯，就是這樣！", "厲害，金幣都在閃閃發光了！"],
+  ng: ["哎呀，不是這個喔～", "差一點點！", "沒關係，等一下我再問你一次！", "再想想看～"],
+  skip: "好吧，這題先放你過去～",
+  hint: "我偷偷幫你拿掉兩個錯的答案～",
+  answer: "噓……發光的那張就是答案！"
+};
+const inv = {
+  load(){ try{ return Object.assign({ skip:0, hint:0, answer:0 }, JSON.parse(localStorage.getItem("quizItems_v1") || "{}")); }catch(e){ return { skip:0, hint:0, answer:0 }; } },
+  save(v){ try{ localStorage.setItem("quizItems_v1", JSON.stringify(v)); }catch(e){} }
+};
+const bs = {};
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const say = text => { $("bossWho").textContent = DRAGON + "："; $("bossSay").textContent = text; };
+function startBoss(){
+  if(!state.quiz.length) return;
+  clearInterval(bs.typer); clearInterval(bs.talk); clearTimeout(bs.autoNext); clearTimeout(bs.introT);
+  const n = state.quiz.length;
+  Object.assign(bs, { queue: shuffle([...Array(n).keys()]), total: n, done: 0, chances: CHANCES,
+    combo: 0, maxCombo: 0, firstOk: 0, wrongSet: new Set(), start: Date.now(), cur: -1, locked: true, typer: 0, talk: 0, used: {}, over: false });
+  $("bossFig").className = "dragon";
+  $("bossPlay").classList.remove("hidden");
+  $("bossResult").classList.add("hidden");
+  $("bossExplain").classList.add("hidden");
+  $("hand").innerHTML = "";
+  bossHud(); renderItems();
+  bs.active = true;
+  $("quizCard").classList.remove("hidden");
+  $("quizCard").scrollIntoView({ behavior:"smooth", block:"start" });
+  bossSay(LINES.intro, DRAGON + "：", () => { bs.introT = setTimeout(nextBossQ, 900); });
+}
+function bossHud(){
+  $("bossHp").style.width = (bs.done / bs.total * 100) + "%";
+  $("bossHpText").textContent = `${bs.done} / ${bs.total}`;
+  $("playerHearts").textContent = "⭐".repeat(Math.max(0, bs.chances)) + "☆".repeat(CHANCES - Math.max(0, bs.chances));
+  $("comboText").textContent = bs.combo >= 2 ? `${bs.combo} 連續答對！` : "";
+}
+function renderItems(){
+  const v = inv.load();
+  $("itemBar").querySelectorAll("button[data-item]").forEach(b => {
+    const k = b.dataset.item;
+    b.querySelector("b").textContent = v[k];
+    b.disabled = !v[k] || bs.locked || bs.over || !!bs.used[k];
+  });
+}
+// 講話時兩張圖交替（嘴巴一開一合）
+function talking(on){
+  clearInterval(bs.talk);
+  const img = $("dragonImg"); let f = 0;
+  if(on) bs.talk = setInterval(() => { f ^= 1; img.src = DRAGON_FRAMES[f]; }, 160);
+  else img.src = DRAGON_FRAMES[0];
+}
+function bossSay(text, who, done){
+  clearInterval(bs.typer);
+  $("bossWho").textContent = who || DRAGON + "：";
+  const el = $("bossSay"); let i = 0; el.textContent = "";
+  talking(true);
+  bs.typer = setInterval(() => {
+    i += 2; el.textContent = text.slice(0, i);
+    if(i >= text.length){ clearInterval(bs.typer); el.textContent = text; talking(false); done && done(); }
+  }, 30);
+}
+function nextBossQ(){
+  if(bs.over) return;
+  if(bs.done >= bs.total || !bs.queue.length){ bossEnd(true); return; }
+  bs.cur = bs.queue.shift(); bs.used = {};
+  const q = state.quiz[bs.cur];
+  $("bossExplain").classList.add("hidden");
+  const order = shuffle([0, 1, 2, 3]);                // 每次洗牌，避免只記住「答案是 B」
+  $("hand").innerHTML = order.map((j, k) => `<button type="button" class="acard" data-j="${j}" disabled><span class="key">${k + 1}</span>${esc(q.options[j])}</button>`).join("");
+  bs.locked = true; renderItems();
+  bossSay(q.stem, `${DRAGON}的問題（${q.kind}）：`, () => {
+    bs.locked = false;
+    $("hand").querySelectorAll(".acard:not(.gone)").forEach(c => c.disabled = false);
+    renderItems();
+  });
+}
+function popText(text, cls){
+  const d = document.createElement("div");
+  d.className = "dmg " + (cls || ""); d.textContent = text;
+  $("dmgLayer").appendChild(d); setTimeout(() => d.remove(), 1000);
+}
+function replayAnim(el, cls){ el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); }
+function useItem(k){
+  if(bs.locked || bs.over || bs.used[k]) return;
+  const v = inv.load(); if(!v[k]) return;
+  const q = state.quiz[bs.cur];
+  const cards = [...$("hand").querySelectorAll(".acard")];
+  const isRight = c => LETTERS[+c.dataset.j] === q.answer;
+  v[k]--; inv.save(v); bs.used[k] = true;
+  if(k === "skip"){
+    bs.locked = true; clearInterval(bs.typer); talking(false);
+    cards.forEach(c => c.disabled = true);
+    bs.done++; bossHud(); renderItems();
+    popText("⏭️ 跳過", "good"); say(LINES.skip);
+    bs.autoNext = setTimeout(nextBossQ, 1100);
+    return;
+  }
+  if(k === "hint") shuffle(cards.filter(c => !isRight(c))).slice(0, 2).forEach(c => { c.classList.add("gone"); c.disabled = true; });
+  if(k === "answer") cards.filter(isRight).forEach(c => c.classList.add("glow"));
+  say(LINES[k]); renderItems();
+}
+function playCard(card){
+  if(bs.locked || bs.over) return;
+  bs.locked = true;
+  clearInterval(bs.typer); talking(false);
+  const q = state.quiz[bs.cur];
+  const j = +card.dataset.j, ok = LETTERS[j] === q.answer;
+  const cards = [...$("hand").querySelectorAll(".acard")];
+  cards.forEach(c => c.disabled = true);
+  renderItems();
+  card.classList.add("fly");
+  const fig = $("bossFig");
+  setTimeout(() => {
+    if(ok){
+      if(!bs.wrongSet.has(bs.cur)) bs.firstOk++;
+      bs.done++; bs.combo++; bs.maxCombo = Math.max(bs.maxCombo, bs.combo);
+      replayAnim(fig, "happy");
+      popText(bs.combo >= 3 ? `+1 進度　${bs.combo} 連續答對！` : "+1 進度", "good");
+      bossHud();
+      say(pick(LINES.ok));
+      if(bs.done >= bs.total){ setTimeout(() => bossEnd(true), 900); return; }
+      showBossExplain(true, q, 1400);
+    }else{
+      bs.combo = 0; bs.chances--; bs.wrongSet.add(bs.cur);
+      bs.queue.splice(Math.min(2, bs.queue.length), 0, bs.cur);   // 錯題復活：隔兩題再考一次
+      replayAnim(fig, "sad");
+      popText("-1 機會", "miss");
+      cards.forEach(c => { if(LETTERS[+c.dataset.j] === q.answer) c.classList.add("right"); else c.classList.add("dim"); });
+      card.classList.remove("fly"); card.classList.add("wrong");
+      bossHud();
+      say(pick(LINES.ng));
+      showBossExplain(false, q, 0, bs.chances <= 0);
+    }
+  }, 380);
+}
+function showBossExplain(ok, q, autoMs, last){
+  if(bs.over) return;
+  const box = $("bossExplain");
+  const right = q.options[LETTERS.indexOf(q.answer)];
+  box.innerHTML = ok
+    ? `<b class="ok">✔ 答對！</b> ${esc(q.explain || "")}`
+    : `<span style="opacity:.75">題目：${esc(q.stem)}</span><br><b class="ng">✘ 答錯了</b>，正確答案是「${esc(right)}」。${last ? "" : "這題等一下會再出現喔！"}<br>${esc(q.explain || "")}${q.source ? `<br><span style="opacity:.7">出處：${esc(q.source)}</span>` : ""}
+       <div class="row"><button type="button" id="btnBossNext">${last ? "機會用完了，看結果 ▶" : "記住了，繼續 ▶"}</button></div>`;
+  box.classList.remove("hidden");
+  if(ok) bs.autoNext = setTimeout(nextBossQ, autoMs);
+  else $("btnBossNext").addEventListener("click", last ? () => bossEnd(false) : nextBossQ);
+}
+function bossEnd(win){
+  if(bs.over) return;
+  bs.over = true; clearInterval(bs.typer); clearTimeout(bs.autoNext); talking(false);
+  const n = bs.total, first = bs.firstOk;
+  const sec = Math.round((Date.now() - bs.start) / 1000);
+  let reward = "";
+  if(win){
+    reward = pick(Object.keys(ITEMS));
+    const v = inv.load(); v[reward]++; inv.save(v);
+    replayAnim($("bossFig"), "done");
+    say("全部完成了！謝謝你陪我複習，這瓶藥水送給你～");
+  }else{
+    say("機會用完了～休息一下，看看筆記再來找我吧！");
+  }
+  saveResult("龍之試煉", first, n, win);
+  setTimeout(() => {
+    $("bossPlay").classList.add("hidden");
+    const r = $("bossResult"), it = ITEMS[reward];
+    r.innerHTML = win
+      ? `<div class="big">🎉</div><h2>試煉完成！</h2>
+         <div class="reward"><span class="pot">${it.icon}🧪</span>獲得 <b>${it.name}</b> ×1<br><span style="opacity:.8;font-size:.88rem">${it.desc}，下次試煉可以使用</span></div>
+         <ul><li>第一次就答對：<b>${first} / ${n}</b> 題</li><li>最高連續答對：<b>${bs.maxCombo}</b></li><li>剩餘機會：${"⭐".repeat(bs.chances)}${bs.chances ? "" : "0"}</li><li>用時：${Math.floor(sec / 60)} 分 ${sec % 60} 秒</li></ul>
+         ${bs.wrongSet.size ? `<p style="opacity:.8">答錯過的 ${bs.wrongSet.size} 題已經重考到你答對為止，記得再看一次筆記！</p>` : `<p>全部一次答對，太強了！</p>`}`
+      : `<div class="big">🐉💤</div><h2>機會用完了</h2>
+         <ul><li>完成進度：<b>${bs.done} / ${n}</b></li><li>答錯的題目：${bs.wrongSet.size} 題</li></ul>
+         <p style="opacity:.8">回去看看筆記，再來挑戰一次吧！</p>`;
+    r.innerHTML += `<div class="row" style="justify-content:center"><button type="button" id="btnBossAgain">${win ? "再挑戰一次" : "再試一次"}</button></div>`;
+    r.classList.remove("hidden");
+    $("btnBossAgain").addEventListener("click", startBoss);
+  }, win ? 1600 : 900);
+}
+function closeBoss(){
+  bs.over = true; clearInterval(bs.typer); clearTimeout(bs.autoNext); clearTimeout(bs.introT); talking(false);
+  bs.active = false;
+}
+$("hand").addEventListener("click", e => { const c = e.target.closest(".acard"); if(c) playCard(c); });
+$("itemBar").addEventListener("click", e => { const b = e.target.closest("button[data-item]"); if(b) useItem(b.dataset.item); });
+document.addEventListener("keydown", e => {
+  if(!bs.active || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || $("quizCard").classList.contains("hidden")) return;
+  if(/^[1-4]$/.test(e.key)){ const c = $("hand").querySelectorAll(".acard")[+e.key - 1]; if(c && !c.disabled) playCard(c); }
+  else if(e.key === "Enter" && $("btnBossNext") && !$("bossExplain").classList.contains("hidden")){ e.preventDefault(); $("btnBossNext").click(); }
+});
 
 /* ========== 範例講義 ========== */
 const SAMPLE = `第一節 細胞壁
@@ -807,17 +1230,17 @@ const SAMPLE = `第一節 細胞壁
 /* ========== 事件 ========== */
 $("inputForm").addEventListener("submit", analyze);
 $("quizForm").addEventListener("submit", makeQuiz);
-$("answerForm").addEventListener("submit", submitQuiz);
 $("btnRetry").addEventListener("click", () => makeQuiz());
 $("btnExport").addEventListener("click", exportQuiz);
-$("btnSample").addEventListener("click", () => { $("docText").value = SAMPLE; updateCount(); });
+$("btnSample").addEventListener("click", () => { $("docText").value = SAMPLE; state.fileName = "範例講義"; updateCount(); });
+renderLib();
 $("docText").addEventListener("input", updateCount);
 function updateCount(){ $("charCount").textContent = `${$("docText").value.length} 字`; }
 $("docFile").addEventListener("change", async (e) => {
   const f = e.target.files[0]; if(!f) return;
   const st = $("analyzeStatus");
   setStatus(st, "正在讀取檔案……");
-  try{ $("docText").value = await readFile(f); updateCount(); setStatus(st, `已讀取「${f.name}」，確認內容後按「整理重點」。`); }
+  try{ $("docText").value = await readFile(f); state.fileName = f.name; updateCount(); setStatus(st, `已讀取「${f.name}」，確認內容後按「整理重點」。`); }
   catch(err){ setStatus(st, err.message, true); }
 });
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => renderNotes(b.dataset.view)));
@@ -833,7 +1256,7 @@ $("settingsDlg").addEventListener("close", () => {
   if(v === "save"){ store.set("geminiKey", $("userKey").value.trim()); store.set("model", $("modelSel").value); }
   if(v === "clear"){ store.set("geminiKey", ""); $("userKey").value = ""; }
 });
-/* ========== 整理中視窗 ＋ 小朋友下樓梯 ========== */
+/* ========== 整理中視窗 ＋ 冒險者下樓梯（地下城主題） ========== */
 const busy = { open:false, working:false };
 function openBusy(){
   $("busyTitle").textContent = "整理中，請稍後……";
@@ -869,7 +1292,7 @@ const game = (() => {
   function pickType(){ let r = Math.random() * 100; for(const [t, w] of TYPES){ if((r -= w) < 0) return t; } return "normal"; }
   function addPlatform(y, type){ s.plats.push({ x: Math.random() * (W - PW), y, type: type || pickType(), used:false, fallT:0 }); }
   function reset(){
-    s = { state:"ready", p:{ x:W/2-10, y:120, vx:0, vy:0, w:20, h:24, on:null }, plats:[], hp:10, depth:0, speed:1.1, hurt:0 };
+    s = { state:"ready", p:{ x:W/2-10, y:120, vx:0, vy:0, w:20, h:24, on:null, face:1, step:0 }, t:0, wallY:0, plats:[], hp:10, depth:0, speed:1.1, hurt:0 };
     for(let y = 160; y < H + 60; y += 62) addPlatform(y, y === 160 ? "normal" : undefined);
     s.plats[0].x = W/2 - PW/2;
     s.p.y = s.plats[0].y - s.p.h;
@@ -896,6 +1319,8 @@ const game = (() => {
     if(lowest < H) addPlatform(lowest + 55 + Math.random() * 25);
 
     p.vx = (keys.right ? 3.3 : 0) - (keys.left ? 3.3 : 0);
+    if(p.vx) { p.face = p.vx > 0 ? 1 : -1; p.step += dt; }
+    s.wallY += rise;                                       // 牆壁跟著往上捲動
     if(p.on){
       const pl = p.on;
       if(!s.plats.includes(pl) || p.x + p.w < pl.x || p.x > pl.x + PW){ p.on = null; }
@@ -927,40 +1352,88 @@ const game = (() => {
     if(p.y > H) { s.hp = 0; gameOver(); }
     if(s.hurt > 0) s.hurt -= dt;
   }
+  // 地下城背景：石磚牆＋火把
+  function drawWall(){
+    g.fillStyle = "#1e1a20"; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "#141115"; g.lineWidth = 2;
+    const base = Math.floor(s.wallY / 20), off0 = s.wallY % 20;
+    for(let row = 0; row < H / 20 + 2; row++){
+      const y = row * 20 - off0;
+      const off = ((base + row) % 2) * 20;
+      g.fillStyle = (base + row) % 3 ? "#2b252d" : "#29232a";
+      for(let x = -40 + off; x < W; x += 40){ g.fillRect(x + 1, y + 1, 38, 18); g.strokeRect(x + 1, y + 1, 38, 18); }
+    }
+    const flick = 0.85 + Math.sin(s.t * 0.5) * 0.08 + Math.random() * 0.07;
+    for(const [tx, o] of [[24, 0], [W - 24, 160]]){
+      const ty = 60 + ((((o + 200 - s.wallY) % 320) + 320) % 320);
+      const grd = g.createRadialGradient(tx, ty - 8, 2, tx, ty - 8, 70);
+      grd.addColorStop(0, `rgba(255,170,60,${0.35 * flick})`); grd.addColorStop(1, "rgba(255,120,30,0)");
+      g.fillStyle = grd; g.fillRect(tx - 70, ty - 78, 140, 140);
+      g.fillStyle = "#5a3b22"; g.fillRect(tx - 3, ty - 2, 6, 16);
+      g.fillStyle = "#ff8a1f"; g.beginPath(); g.ellipse(tx, ty - 8, 5 * flick, 9 * flick, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#ffe28a"; g.beginPath(); g.ellipse(tx, ty - 6, 2.5, 4.5, 0, 0, Math.PI * 2); g.fill();
+    }
+  }
+  // 冒險者：頭盔、紅披風、皮甲、劍
+  function drawHero(p){
+    const f = p.face, cx = p.x + 10, bob = p.on && Math.floor(p.step / 6) % 2 ? 1 : 0;
+    g.save(); g.translate(cx, p.y); g.scale(f, 1);
+    g.fillStyle = "#b3262a"; g.beginPath(); g.moveTo(-5, 10); g.lineTo(-10, 22); g.lineTo(-2, 20); g.closePath(); g.fill();   // 披風
+    g.fillStyle = "#3b2a1e"; g.fillRect(-6, 20 - bob, 4, 4); g.fillRect(2, 20 + bob - 1, 4, 5 - bob);                       // 靴子
+    g.fillStyle = "#8a5a32"; g.fillRect(-6, 11, 12, 10);                                                                       // 皮甲
+    g.fillStyle = "#5a3b22"; g.fillRect(-6, 16, 12, 2);                                                                        // 腰帶
+    g.fillStyle = "#f2c14e"; g.fillRect(-1, 16, 2, 2);
+    g.fillStyle = "#ffd9b3"; g.fillRect(-4, 4, 9, 7);                                                                          // 臉
+    g.fillStyle = "#222"; g.fillRect(2, 6, 2, 2);                                                                              // 眼睛
+    g.fillStyle = "#9aa3ad"; g.fillRect(-6, 0, 12, 5); g.fillRect(-6, 0, 3, 9);                                                // 頭盔
+    g.fillStyle = "#cfd6dd"; g.fillRect(-3, 1, 6, 2);
+    g.fillStyle = "#d94a3a"; g.fillRect(-2, -3, 3, 3);                                                                         // 羽飾
+    g.fillStyle = "#cfd6dd"; g.fillRect(6, 7, 2, 12);                                                                          // 劍
+    g.fillStyle = "#7a5b12"; g.fillRect(4, 16, 6, 2); g.fillRect(6, 18, 2, 3);
+    g.restore();
+  }
   function draw(){
-    g.fillStyle = "#18241e"; g.fillRect(0, 0, W, H);
-    g.fillStyle = "#c9d6cf";                                  // 天花板尖刺
+    drawWall();
+    g.fillStyle = "#8d949c";                                  // 天花板鐵刺
     for(let x = 0; x < W; x += 12){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 6, CEIL); g.lineTo(x + 12, 0); g.fill(); }
+    g.fillStyle = "#4a4f55"; g.fillRect(0, 0, W, 3);
     for(const pl of s.plats){
-      const col = { normal:"#7fc79a", spike:"#e0705a", convL:"#8fa6d9", convR:"#8fa6d9", spring:"#f2c14e", fake:"#8a8f8c" }[pl.type];
       g.globalAlpha = pl.type === "fake" && pl.fallT > 0 ? Math.max(0.2, 1 - pl.fallT / 18) : 1;
-      g.fillStyle = col; g.fillRect(pl.x, pl.y, PW, PH);
-      g.fillStyle = "rgba(0,0,0,.35)";
-      if(pl.type === "spike") for(let x = pl.x; x < pl.x + PW; x += 10){ g.beginPath(); g.moveTo(x, pl.y); g.lineTo(x + 5, pl.y - 7); g.lineTo(x + 10, pl.y); g.fillStyle = "#e0705a"; g.fill(); }
-      if(pl.type === "convL" || pl.type === "convR"){ g.fillStyle = "#24324f"; g.font = "9px sans-serif"; g.fillText(pl.type === "convL" ? "◀ ◀ ◀" : "▶ ▶ ▶", pl.x + 18, pl.y + 8); }
-      if(pl.type === "spring"){ g.fillStyle = "#7a5b12"; g.fillRect(pl.x + 6, pl.y + 3, PW - 12, 2); }
+      if(pl.type === "normal" || pl.type === "fake" || pl.type === "spike"){             // 石板
+        g.fillStyle = pl.type === "fake" ? "#6b625c" : "#8a8178"; g.fillRect(pl.x, pl.y, PW, PH);
+        g.fillStyle = "#a59c92"; g.fillRect(pl.x, pl.y, PW, 2);
+        g.strokeStyle = "#4b443e"; g.lineWidth = 1;
+        for(let x = pl.x + 18; x < pl.x + PW; x += 18){ g.beginPath(); g.moveTo(x, pl.y); g.lineTo(x, pl.y + PH); g.stroke(); }
+        if(pl.type === "fake"){ g.strokeStyle = "#2b2521"; g.beginPath(); g.moveTo(pl.x + 10, pl.y); g.lineTo(pl.x + 20, pl.y + 6); g.lineTo(pl.x + 30, pl.y + 2); g.lineTo(pl.x + 44, pl.y + PH); g.moveTo(pl.x + 52, pl.y); g.lineTo(pl.x + 58, pl.y + PH); g.stroke(); }
+        if(pl.type === "spike") for(let x = pl.x; x < pl.x + PW; x += 10){ g.beginPath(); g.moveTo(x, pl.y); g.lineTo(x + 5, pl.y - 8); g.lineTo(x + 10, pl.y); g.fillStyle = "#c8cfd6"; g.fill(); g.strokeStyle = "#5b6168"; g.stroke(); }
+      }else if(pl.type === "convL" || pl.type === "convR"){                                // 礦車軌道（輸送帶）
+        g.fillStyle = "#4a3a2c"; g.fillRect(pl.x, pl.y, PW, PH);
+        g.fillStyle = "#6e5640"; for(let x = pl.x + 3; x < pl.x + PW; x += 9) g.fillRect(x, pl.y + 1, 5, PH - 2);
+        g.fillStyle = "#9aa3ad"; g.fillRect(pl.x, pl.y + 1, PW, 2); g.fillRect(pl.x, pl.y + PH - 3, PW, 2);
+        g.fillStyle = "#ffd166"; g.font = "bold 9px sans-serif"; g.fillText(pl.type === "convL" ? "◀ ◀ ◀" : "▶ ▶ ▶", pl.x + 18, pl.y + 8);
+      }else if(pl.type === "spring"){                                                      // 彈跳木板
+        g.fillStyle = "#b5823c"; g.fillRect(pl.x, pl.y, PW, PH - 3);
+        g.fillStyle = "#7a5420"; for(let x = pl.x + 6; x < pl.x + PW; x += 16) g.fillRect(x, pl.y, 2, PH - 3);
+        g.strokeStyle = "#c8cfd6"; g.lineWidth = 2;
+        for(const sx of [pl.x + 12, pl.x + PW - 16]){ g.beginPath(); g.moveTo(sx, pl.y + PH - 3); g.lineTo(sx + 4, pl.y + PH); g.lineTo(sx, pl.y + PH + 3); g.stroke(); }
+      }
       g.globalAlpha = 1;
     }
-    const p = s.p;                                            // 小朋友
-    if(!(s.hurt > 0 && Math.floor(s.hurt / 3) % 2)){
-      g.fillStyle = "#ffd9b3"; g.beginPath(); g.arc(p.x + 10, p.y + 6, 6, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#4aa3df"; g.fillRect(p.x + 4, p.y + 12, 12, 8);
-      g.fillStyle = "#2d3a33"; g.fillRect(p.x + 5, p.y + 20, 4, 4); g.fillRect(p.x + 11, p.y + 20, 4, 4);
-      g.fillStyle = "#2d3a33"; g.fillRect(p.x + 7, p.y + 5, 2, 2); g.fillRect(p.x + 11, p.y + 5, 2, 2);
-    }
+    const p = s.p;
+    if(!(s.hurt > 0 && Math.floor(s.hurt / 3) % 2)) drawHero(p);
     g.fillStyle = "#fff"; g.font = "bold 14px sans-serif";    // 分數與血量
-    g.fillText(`地下 ${Math.floor(s.depth)} 層`, 8, CEIL + 18);
+    g.fillText(`地下城 ${Math.floor(s.depth)} 層`, 8, CEIL + 18);
     g.fillText(`最佳 ${best} 層`, W - 92, CEIL + 18);
-    for(let i = 0; i < 10; i++){ g.fillStyle = i < s.hp ? "#e0705a" : "#3d4a43"; g.fillRect(8 + i * 11, CEIL + 26, 9, 6); }
+    for(let i = 0; i < 10; i++){ g.fillStyle = i < s.hp ? "#e0473a" : "#3d3539"; g.fillRect(8 + i * 11, CEIL + 26, 9, 6); }
     if(s.state !== "play"){
-      g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(0, H/2 - 52, W, 104);
-      g.fillStyle = "#fff"; g.textAlign = "center";
+      g.fillStyle = "rgba(0,0,0,.65)"; g.fillRect(0, H/2 - 52, W, 104);
+      g.fillStyle = "#ffd77a"; g.textAlign = "center";
       if(s.state === "ready"){
-        g.font = "bold 18px sans-serif"; g.fillText("小朋友下樓梯", W/2, H/2 - 18);
-        g.font = "13px sans-serif"; g.fillText("← → 移動，或按下方按鈕", W/2, H/2 + 6); g.fillText("按任一方向開始", W/2, H/2 + 26);
+        g.font = "bold 18px sans-serif"; g.fillText("⚔ 冒險者下樓梯 ⚔", W/2, H/2 - 18);
+        g.fillStyle = "#fff"; g.font = "13px sans-serif"; g.fillText("← → 移動，或按下方按鈕", W/2, H/2 + 6); g.fillText("按任一方向開始探索地下城", W/2, H/2 + 26);
       }else{
-        g.font = "bold 18px sans-serif"; g.fillText(`遊戲結束：地下 ${Math.floor(s.depth)} 層`, W/2, H/2 - 14);
-        g.font = "13px sans-serif"; g.fillText("按「重新開始」或空白鍵再玩一次", W/2, H/2 + 14);
+        g.font = "bold 18px sans-serif"; g.fillText(`冒險結束：地下城 ${Math.floor(s.depth)} 層`, W/2, H/2 - 14);
+        g.fillStyle = "#fff"; g.font = "13px sans-serif"; g.fillText("按「重新開始」或空白鍵再冒險一次", W/2, H/2 + 14);
       }
       g.textAlign = "left";
     }
@@ -968,7 +1441,7 @@ const game = (() => {
   }
   function loop(t){
     const dt = Math.min(3, (t - last) / 16.67); last = t;
-    update(dt); draw();
+    update(dt); s.t += dt; draw();
     raf = requestAnimationFrame(loop);
   }
   // 鍵盤
