@@ -112,6 +112,7 @@
     .bstage{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:8px}
   .bubble{position:relative;background:#fbf5e6;color:#2b2418;border:2px solid #8a6d2f;border-radius:14px;padding:12px 16px;max-width:640px;width:100%;min-height:64px;font-weight:600;line-height:1.55;box-shadow:0 4px 14px rgba(0,0,0,.5)}
   .bubble::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-12px;border:12px solid transparent;border-bottom:0;border-top-color:#8a6d2f}
+  .bubble{cursor:pointer}
   .bubble .who{display:block;font-size:.78rem;color:#a3361f;margin-bottom:2px}
   .dragon{position:relative;width:450px;height:252px;margin-top:8px}
   .dragon img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
@@ -1337,17 +1338,21 @@ function talking(on){
   clearInterval(bs.talk);
   const fig = $("bossFig");
   if(on) bs.talk = setInterval(() => fig.classList.toggle("mouth"), 160);   // 話還沒講完就一直交替兩張圖
-  else fig.classList.remove("mouth");
+  else{ fig.classList.remove("mouth"); bs.skipSay = null; }
 }
+const TYPE_MS = 1000 / 7;                               // 說話速度：每秒 7 個字
+const speakMs = text => text.length * TYPE_MS;
 function bossSay(text, who, done){
   clearInterval(bs.typer);
   $("bossWho").textContent = who || DRAGON + "：";
   const el = $("bossSay"); let i = 0; el.textContent = "";
   talking(true);
+  const finish = () => { clearInterval(bs.typer); bs.skipSay = null; el.textContent = text; talking(false); done && done(); };
+  bs.skipSay = finish;                                    // 點對話框可以直接顯示整句
   bs.typer = setInterval(() => {
     i += 1; el.textContent = text.slice(0, i);
-    if(i >= text.length){ clearInterval(bs.typer); el.textContent = text; talking(false); done && done(); }
-  }, 30);
+    if(i >= text.length) finish();
+  }, TYPE_MS);
 }
 function nextBossQ(){
   if(bs.over) return;
@@ -1382,7 +1387,7 @@ function useItem(k){
     cards.forEach(c => c.disabled = true);
     bs.done++; bossHud(); renderItems();
     popText("⏭️ 跳過", "good"); say(LINES.skip);
-    bs.autoNext = setTimeout(nextBossQ, 1100);
+    bs.autoNext = setTimeout(nextBossQ, speakMs(LINES.skip) + 700);
     return;
   }
   if(k === "hint") shuffle(cards.filter(c => !isRight(c))).slice(0, 2).forEach(c => { c.classList.add("gone"); c.disabled = true; });
@@ -1407,9 +1412,10 @@ function playCard(card){
       replayAnim(fig, "happy");
       popText(bs.combo >= 3 ? `+1 進度　${bs.combo} 連續答對！` : "+1 進度", "good");
       bossHud();
-      say(pick(LINES.ok));
-      if(bs.done >= bs.total){ setTimeout(() => bossEnd(true), 900); return; }
-      showBossExplain(true, q, 1400);
+      const line = pick(LINES.ok);
+      say(line);
+      if(bs.done >= bs.total){ setTimeout(() => bossEnd(true), speakMs(line) + 500); return; }
+      showBossExplain(true, q, Math.max(1400, speakMs(line) + 700));   // 等阿龍講完再出下一題
     }else{
       bs.combo = 0; bs.chances--; bs.wrongSet.add(bs.cur);
       bs.queue.splice(Math.min(2, bs.queue.length), 0, bs.cur);   // 錯題復活：隔兩題再考一次
@@ -1445,10 +1451,11 @@ function bossEnd(win){
     reward = pick(Object.keys(ITEMS));
     const v = inv.load(); v[reward]++; inv.save(v);
     replayAnim($("bossFig"), "done");
-    say("全部完成了！謝謝你陪我複習，這瓶藥水送給你～");
+    bs.endLine = "全部完成了！謝謝你陪我複習，這瓶藥水送給你～";
   }else{
-    say("機會用完了～休息一下，看看筆記再來找我吧！");
+    bs.endLine = "機會用完了～休息一下，看看筆記再來找我吧！";
   }
+  bossSay(bs.endLine, DRAGON + "：");
   saveResult("龍之試煉", first, n, win);
   setTimeout(() => {
     $("bossPlay").classList.add("hidden");
@@ -1464,12 +1471,13 @@ function bossEnd(win){
     r.innerHTML += `<div class="row" style="justify-content:center"><button type="button" id="btnBossAgain">${win ? "再挑戰一次" : "再試一次"}</button></div>`;
     r.classList.remove("hidden");
     $("btnBossAgain").addEventListener("click", startBoss);
-  }, win ? 1600 : 900);
+  }, speakMs(bs.endLine) + 800);
 }
 function closeBoss(){
   bs.over = true; clearInterval(bs.typer); clearTimeout(bs.autoNext); clearTimeout(bs.introT); talking(false);
   bs.active = false;
 }
+document.querySelector("#bossDlg .bubble").addEventListener("click", () => { if(bs.skipSay) bs.skipSay(); });
 $("hand").addEventListener("click", e => { const c = e.target.closest(".acard"); if(c) playCard(c); });
 $("itemBar").addEventListener("click", e => { const b = e.target.closest("button[data-item]"); if(b) useItem(b.dataset.item); });
 document.addEventListener("keydown", e => {
