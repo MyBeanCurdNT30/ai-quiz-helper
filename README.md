@@ -2,7 +2,7 @@
 
 貼上或上傳講義（.txt／.pdf／.docx）→ AI 自動整理重點筆記、章節列表、主題分類與對照表 → 勾選考試範圍 → 自動出題、交卷計分，並附解析與出處。
 
-- 線上版（Cloudflare）：https://ai-quiz-helper.akame50419.workers.dev
+- 線上版（Cloudflare）：[https://ai-quiz-helper.akame50419.workers.dev](https://mybeancurdnt30.github.io/ai-quiz-helper/)
 - GitHub Pages 版：本 repo 的 `index.html`
 
 ## 運作方式
