@@ -69,6 +69,11 @@
   #busyMsg.err{color:var(--warn)}
   .help ol{padding-left:1.4em} .help li{margin:6px 0}
   .help .tip{background:var(--accent-soft);border-radius:8px;padding:8px 12px;font-size:.9rem}
+  /* 錄音、照片 */
+  .mbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid var(--accent, #2f6f4f);border-radius:8px;cursor:pointer;font-size:.92rem;background:#fff}
+  .mbtn:hover{background:#f0f7f2}
+  .mbtn input{display:none}
+  .media-hint{margin:4px 0 0;font-size:.85rem}
   /* 講義庫 */
   .lib-doc{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}
   .lib-doc .head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
@@ -179,6 +184,7 @@
     <summary>使用說明</summary>
     <ol>
       <li>在「輸入講義」貼上文字，或上傳 .txt／.pdf／.docx 檔，按「整理重點」。</li>
+      <li>也可以按「🎙️ 上課錄音轉文字」把上課錄音轉成逐字稿（會自動校正錯字和專有名詞），或按「📷 筆記拍照／照片辨識」把手寫筆記、講義照片轉成文字；按「下載文字檔」可以把輸入框的內容存成 .txt。</li>
       <li>AI 會整理出重點筆記、章節列表、主題分類，以及可以比較的對照表。</li>
       <li>在「選擇考試範圍」勾選要考的章節或主題，設定題數後按「產生考題」。</li>
       <li>題目產生後會進入「龍之試煉」：阿龍講出題目，你打出手上的答案牌。答對進度前進，答錯用掉一次機會並顯示正確答案、解析與出處；進度全部完成可以拿到隨機藥水道具。</li>
@@ -203,6 +209,12 @@
         <input type="file" id="docFile" accept=".txt,.md,.pdf,.docx">
         <span class="muted" id="charCount">0 字</span>
       </div>
+      <div class="row media-row">
+        <label class="mbtn" for="audioFile">🎙️ 上課錄音轉文字<input type="file" id="audioFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.webm,.mp4,.mov"></label>
+        <label class="mbtn" for="photoFile">📷 筆記拍照／照片辨識<input type="file" id="photoFile" accept="image/*" multiple></label>
+        <button type="button" class="ghost" id="btnSaveText">下載文字檔</button>
+      </div>
+      <p class="muted media-hint">錄音和照片轉出的文字會接在上面的內容後面，可以先檢查、修改，再按「整理重點」。錄音最長約 2 小時，照片一次最多 30 張。</p>
       <div class="row">
         <button type="submit" id="btnAnalyze">整理重點</button>
         <button type="button" class="ghost" id="btnSample">載入範例講義</button>
@@ -450,6 +462,250 @@ function friendlyError(status, msg){
   if(status === 403) return "這個 API 金鑰沒有權限，請到「設定」檢查。";
   if(status >= 500) return "AI 伺服器忙碌中，請稍後再試。";
   return "AI 請求失敗：" + msg;
+}
+
+/* ========== 錄音轉文字、照片辨識（Gemini 多模態） ========== */
+const MEDIA_TIMEOUT_MS = 180000;
+const AUDIO_RATE = 16000;            // 轉成 16kHz 單聲道，語音辨識足夠且檔案小
+const AUDIO_SEG_SEC = 300;           // 每段 5 分鐘（約 9.6MB），在 Gemini 單次 20MB 上限內
+const AUDIO_MAX_SEC = 2 * 3600;
+const PHOTO_MAX = 30, PHOTO_SIDE = 2000;
+const AUDIO_PROMPT = `這是一段大學上課錄音。請把老師說的話逐字轉成文字：
+1. 全部用繁體中文；英文專有名詞、學名、化學式、數字照原樣保留。
+2. 去掉「嗯、啊、那個」等口頭禪和重複的字，補上適當的標點符號。
+3. 適當的自動校正：依照上課內容的上下文，修正明顯的同音錯字和聽錯的專有名詞（例如把「細胞比」改成「細胞壁」）；不確定時保留聽到的原樣，不要猜。
+4. 不要改寫句意、不要摘要、不要加入錄音裡沒有的內容。
+5. 依照語意分段，每段之間空一行。完全聽不清楚的地方寫「（聽不清楚）」。
+6. 只輸出轉好的文字，不要加任何說明或標題。如果整段沒有人說話，就只輸出「（無語音）」。`;
+// 全部段落轉完後再校正一次：找出整份逐字稿裡前後不一致或聽錯的專有名詞，統一替換（只換詞，不改寫句子）
+const FIX_SCHEMA = { type:"object", properties:{ fixes:{ type:"array", items:{ type:"object", properties:{ wrong:{ type:"string" }, right:{ type:"string" } }, required:["wrong","right"] } } }, required:["fixes"] };
+async function proofreadTranscript(texts, reference){
+  const all = texts.filter(Boolean).join("\n\n");
+  if(!all) return { texts, n: 0 };
+  const prompt = `下面是一份大學上課錄音的逐字稿（由語音辨識產生，可能有同音錯字或聽錯的專有名詞）。
+請找出「明顯辨識錯誤」的詞，回傳要替換的詞對照表（JSON）。
+
+規則：
+1. 只列出很確定是辨識錯誤的詞，例如同音錯字、聽錯的專有名詞、同一個專有名詞前後寫法不一致（統一成正確寫法）。
+2. wrong 必須是逐字稿裡真的出現的文字（2～12 個字，越完整越好，避免誤換到其他地方），right 是修正後的文字，全部用繁體中文；英文專有名詞拼錯也要修正。
+3. 不確定、只是語氣或用字習慣不同的，都不要列。最多列 40 個。沒有要修正的就回傳空陣列。
+${reference ? `\n參考資料（同一門課的講義內容，可以用來確認專有名詞的正確寫法）：\n${reference.slice(0, 4000)}\n` : ""}
+逐字稿：
+${all.slice(0, 40000)}`;
+  try{
+    const r = await callGemini(prompt, FIX_SCHEMA, 0.1);
+    const fixes = (r.fixes || []).filter(f => f.wrong && f.right && f.wrong !== f.right && f.wrong.length >= 2 && all.includes(f.wrong))
+                                 .sort((a, b) => b.wrong.length - a.wrong.length);
+    let n = 0;
+    const out = texts.map(t => { if(!t) return t; for(const f of fixes){ const c = t.split(f.wrong).length - 1; if(c){ n += c; t = t.split(f.wrong).join(f.right); } } return t; });
+    return { texts: out, n, fixes };
+  }catch(e){ return { texts, n: 0 }; }            // 校正失敗就用原本的逐字稿
+}
+const PHOTO_PROMPT = `這是一張上課筆記、講義或黑板的照片。請把照片裡的文字完整轉成文字：
+1. 用繁體中文輸出（簡體字轉成繁體），英文、學名、化學式、數字照原樣保留。
+2. 依照原本的標題、段落、條列順序排列；表格每一列寫成「欄位1｜欄位2｜欄位3」。
+3. 圖片或示意圖用一行「【圖：簡短描述】」表示。
+4. 看不清楚的字寫「（看不清楚）」，不要猜測，也不要加入照片裡沒有的內容。
+5. 只輸出轉好的文字，不要加任何說明。如果照片裡沒有文字，就只輸出「（無文字）」。`;
+
+async function blobToBase64(blob){
+  return await new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1]);
+    r.onerror = () => reject(new Error("讀取檔案失敗"));
+    r.readAsDataURL(blob);
+  });
+}
+// 傳一個檔案（base64）＋指示給 Gemini，回傳文字；失敗會換另一個模型再試
+async function callGeminiMedia(mime, b64, prompt){
+  let model = store.get("model");
+  if(!FREE_MODELS.includes(model)) model = FREE_MODELS[0];
+  const other = FREE_MODELS.find(m => m !== model);
+  const body = JSON.stringify({
+    contents:[{ role:"user", parts:[{ inline_data:{ mime_type: mime, data: b64 } }, { text: prompt }] }],
+    generationConfig:{ temperature:0.2, thinkingConfig:{ thinkingLevel:"minimal" } }
+  });
+  let lastErr;
+  for(let attempt = 0; attempt < 3; attempt++){
+    const m = attempt % 2 ? other : model;
+    const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), MEDIA_TIMEOUT_MS);
+    try{
+      const userKey = store.get("geminiKey");
+      let res;
+      try{
+        res = userKey
+          ? await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method:"POST", headers:{ "Content-Type":"application/json", "x-goog-api-key": userKey }, body, signal: ctrl.signal })
+          : await fetch(`${API_BASE}/api/gemini-media?model=${encodeURIComponent(m)}`, { method:"POST", headers:{ "Content-Type":"application/json" }, body, signal: ctrl.signal });
+      }catch(e){
+        throw Object.assign(new Error(e.name === "AbortError" ? "AI 回應逾時，請稍後再試。" : "網路連線失敗，請確認網路後再試。"), { retry: true });
+      }
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok){
+        const msg = data?.error?.message || data?.error || `HTTP ${res.status}`;
+        throw Object.assign(new Error(res.status === 413 ? "檔案太大，請換小一點的檔案。" : friendlyError(res.status, msg)), { retry: res.status === 429 || res.status >= 500 });
+      }
+      const text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
+      if(!text) throw Object.assign(new Error("AI 沒有回傳內容"), { retry: true });
+      return text;
+    }catch(e){
+      lastErr = e;
+      if(!e.retry) throw e;
+      await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
+    }finally{ clearTimeout(t); }
+  }
+  throw lastErr;
+}
+const mmss = sec => `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+function hmmss(sec){ const h = Math.floor(sec / 3600); return h ? `${h}:${mmss(sec % 3600)}` : mmss(sec); }
+
+// 把錄音解碼成 16kHz 單聲道
+async function decodeAudio(file){
+  const buf = await file.arrayBuffer();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) throw new Error("這個瀏覽器不支援讀取錄音，請改用 Chrome、Edge 或 Safari。");
+  let ctx, ab;
+  try{ ctx = new AC({ sampleRate: AUDIO_RATE }); }catch(e){ ctx = new AC(); }
+  try{ ab = await ctx.decodeAudioData(buf); }
+  catch(e){ throw new Error("讀不懂這個錄音檔的格式，請換成 mp3、m4a 或 wav 再試。"); }
+  finally{ try{ ctx.close(); }catch(e){} }
+  if(ab.duration > AUDIO_MAX_SEC) throw new Error(`錄音長度 ${hmmss(ab.duration)}，超過 2 小時上限，請先剪成較短的檔案。`);
+  if(ab.sampleRate === AUDIO_RATE){                       // 取樣率已經是 16kHz：直接把各聲道平均成單聲道（不另外佔記憶體）
+    const out = ab.getChannelData(0), nc = ab.numberOfChannels;
+    for(let c = 1; c < nc; c++){ const ch = ab.getChannelData(c); for(let i = 0; i < out.length; i++) out[i] += ch[i]; }
+    if(nc > 1) for(let i = 0; i < out.length; i++) out[i] /= nc;
+    return out;
+  }
+  // 取樣率不同（或多聲道）時，用 OfflineAudioContext 轉成 16kHz 單聲道
+  const off = new OfflineAudioContext(1, Math.ceil(ab.duration * AUDIO_RATE), AUDIO_RATE);
+  const src = off.createBufferSource(); src.buffer = ab; src.connect(off.destination); src.start();
+  return (await off.startRendering()).getChannelData(0);
+}
+function rms(pcm, a, b){ let s = 0; for(let i = a; i < b; i++) s += pcm[i] * pcm[i]; return Math.sqrt(s / Math.max(1, b - a)); }
+// 每 5 分鐘切一段，切點選在前後 15 秒內最安靜的地方，避免把一句話切斷
+function splitAudio(pcm){
+  const segs = [], seg = AUDIO_SEG_SEC * AUDIO_RATE, win = AUDIO_RATE / 10, look = 15 * AUDIO_RATE;
+  let start = 0;
+  while(start < pcm.length){
+    let end = Math.min(pcm.length, start + seg);
+    if(end < pcm.length && pcm.length - end > 30 * AUDIO_RATE){
+      let best = end, bestV = Infinity;
+      for(let c = end - look; c < Math.min(pcm.length - win, end + look); c += win){ const v = rms(pcm, c, c + win); if(v < bestV){ bestV = v; best = c + win / 2; } }
+      end = Math.round(best);
+    }else end = pcm.length;
+    segs.push({ start, end });
+    start = end;
+  }
+  return segs;
+}
+function wavBlob(pcm, a, b){
+  const n = b - a, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, str) => { for(let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, AUDIO_RATE, true); v.setUint32(28, AUDIO_RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, "data"); v.setUint32(40, n * 2, true);
+  for(let i = 0; i < n; i++){ const x = Math.max(-1, Math.min(1, pcm[a + i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  return new Blob([buf], { type: "audio/wav" });
+}
+// 把轉好的文字接在輸入框後面
+function appendText(block){
+  const ta = $("docText");
+  ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, "") + "\n\n" : "") + block.trim() + "\n";
+  updateCount();
+}
+const nextPageNo = () => Math.max(0, ...[...$("docText").value.matchAll(/\[第 (\d+) 頁\]/g)].map(m => +m[1])) + 1;
+
+async function transcribeAudio(file){
+  const st = $("analyzeStatus");
+  openBusy("錄音轉文字中，請稍後……");
+  try{
+    busyProgress(`正在讀取「${file.name}」……`);
+    const pcm = await decodeAudio(file);
+    const segs = splitAudio(pcm);
+    const total = pcm.length / AUDIO_RATE;
+    let done = 0;
+    busyProgress(`錄音長度 ${hmmss(total)}，分成 ${segs.length} 段，正在轉文字（0/${segs.length}）……`);
+    const texts = await mapLimit(segs, 2, async (sg) => {
+      if(rms(pcm, sg.start, sg.end) < 0.002){ done++; return ""; }        // 幾乎沒有聲音的段落直接跳過
+      const b64 = await blobToBase64(wavBlob(pcm, sg.start, sg.end));
+      const t = await callGeminiMedia("audio/wav", b64, AUDIO_PROMPT);
+      done++;
+      busyProgress(`錄音長度 ${hmmss(total)}，正在轉文字（${done}/${segs.length}）……`);
+      return /^（無語音）$/.test(t) ? "" : t;
+    });
+    busyProgress("全部轉好了，正在自動校正錯字和專有名詞……");
+    const reference = $("docText").value.replace(/\[第 \d+ 頁\]/g, "").trim();
+    const pr = await proofreadTranscript(texts, reference);
+    const fixed = pr.texts;
+    const usePages = $("docText").value.includes("[第 ");
+    let page = nextPageNo();
+    const blocks = segs.map((sg, k) => fixed[k] ? (usePages ? `[第 ${page++} 頁]\n` : "") + `（上課錄音 ${hmmss(sg.start / AUDIO_RATE)}–${hmmss(sg.end / AUDIO_RATE)}）\n${fixed[k]}` : "").filter(Boolean);
+    if(!blocks.length) throw new Error("錄音裡聽不到說話的聲音。");
+    appendText(`【上課錄音：${file.name}】\n\n` + blocks.join("\n\n"));
+    if(!state.fileName) state.fileName = file.name;
+    const chars = blocks.join("").length;
+    const fixMsg = pr.n ? `，自動校正了 ${pr.n} 處錯字（${pr.fixes.slice(0, 5).map(f => `${f.wrong}→${f.right}`).join("、")}${pr.fixes.length > 5 ? "……" : ""}）` : "";
+    setStatus(st, `已把「${file.name}」轉成文字（約 ${chars} 字${fixMsg}），可以先檢查內容再按「整理重點」。`);
+    busyDone(true, `完成！約 ${chars} 字${fixMsg}，已放進講義輸入框。`, { title:"轉文字完成！", failTitle:"轉文字失敗", button:"查看文字", after: showInput });
+  }catch(err){
+    setStatus(st, err.message, true);
+    busyDone(false, err.message, { failTitle:"轉文字失敗" });
+  }
+}
+
+async function photoToJpeg(file){
+  let bmp;
+  try{ bmp = await createImageBitmap(file, { imageOrientation:"from-image" }); }
+  catch(e){
+    try{ bmp = await createImageBitmap(file); }
+    catch(e2){ throw new Error(`讀不懂照片「${file.name}」的格式（iPhone 的 HEIC 請先改成 JPG，或在相機設定選「最相容」）。`); }
+  }
+  const k = Math.min(1, PHOTO_SIDE / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close && bmp.close();
+  return await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+}
+async function recognizePhotos(files){
+  const st = $("analyzeStatus");
+  if(files.length > PHOTO_MAX){ setStatus(st, `一次最多 ${PHOTO_MAX} 張照片，請分批上傳。`, true); return; }
+  files = files.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric:true }));   // 依檔名（拍照順序）排列
+  openBusy("照片辨識中，請稍後……");
+  try{
+    let done = 0;
+    busyProgress(`正在辨識 ${files.length} 張照片（0/${files.length}）……`);
+    const texts = await mapLimit(files, 3, async (f) => {
+      const jpg = await photoToJpeg(f);
+      const t = await callGeminiMedia("image/jpeg", await blobToBase64(jpg), PHOTO_PROMPT);
+      done++;
+      busyProgress(`正在辨識 ${files.length} 張照片（${done}/${files.length}）……`);
+      return /^（無文字）$/.test(t) ? "" : t;
+    });
+    let page = nextPageNo(), n = 0;
+    const blocks = files.map((f, k) => texts[k] ? `[第 ${page++} 頁]\n（筆記照片：${f.name}）\n${texts[k]}` : "").filter(b => b && ++n);
+    if(!blocks.length) throw new Error("照片裡辨識不到文字，請拍清楚一點再試。");
+    appendText(blocks.join("\n\n"));
+    if(!state.fileName) state.fileName = files.length === 1 ? files[0].name : `筆記照片 ${files.length} 張`;
+    const skipped = files.length - n;
+    const msg = `已辨識 ${n} 張照片${skipped ? `（${skipped} 張沒有文字，已略過）` : ""}，文字已放進講義輸入框。`;
+    setStatus(st, msg + "可以先檢查內容再按「整理重點」。");
+    busyDone(true, msg, { title:"照片辨識完成！", failTitle:"照片辨識失敗", button:"查看文字", after: showInput });
+  }catch(err){
+    setStatus(st, err.message, true);
+    busyDone(false, err.message, { failTitle:"照片辨識失敗" });
+  }
+}
+function showInput(){ const ta = $("docText"); ta.scrollIntoView({ behavior:"smooth", block:"center" }); ta.focus({ preventScroll:true }); }
+function saveTextFile(){
+  const text = $("docText").value;
+  if(!text.trim()){ setStatus($("analyzeStatus"), "輸入框是空的，沒有文字可以下載。", true); return; }
+  const blob = new Blob(["\uFEFF" + text.replace(/\r?\n/g, "\r\n")], { type:"text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${(state.fileName || "講義文字").replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]/g, "_").slice(0, 40)}.txt`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 /* ========== 讀取檔案 ========== */
@@ -1243,6 +1499,9 @@ $("docFile").addEventListener("change", async (e) => {
   try{ $("docText").value = await readFile(f); state.fileName = f.name; updateCount(); setStatus(st, `已讀取「${f.name}」，確認內容後按「整理重點」。`); }
   catch(err){ setStatus(st, err.message, true); }
 });
+$("audioFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if(f) transcribeAudio(f); });
+$("photoFile").addEventListener("change", e => { const fs = [...e.target.files]; e.target.value = ""; if(fs.length) recognizePhotos(fs); });
+$("btnSaveText").addEventListener("click", saveTextFile);
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => renderNotes(b.dataset.view)));
 $("quizForm").addEventListener("change", e => {
   if(e.target.name === "tp") toggleTopic(e.target.value, e.target.checked);
@@ -1258,8 +1517,8 @@ $("settingsDlg").addEventListener("close", () => {
 });
 /* ========== 整理中視窗 ＋ 冒險者下樓梯（地下城主題） ========== */
 const busy = { open:false, working:false };
-function openBusy(){
-  $("busyTitle").textContent = "整理中，請稍後……";
+function openBusy(title){
+  $("busyTitle").textContent = title || "整理中，請稍後……";
   $("busyMsg").textContent = "";
   $("busyMsg").classList.remove("err");
   $("btnViewNotes").classList.add("hidden");
@@ -1269,16 +1528,21 @@ function openBusy(){
   game.reset();
 }
 function busyProgress(msg){ $("busyMsg").textContent = msg; }
-function busyDone(ok, msg){
+function busyDone(ok, msg, opt = {}){
   busy.working = false;
-  $("busyTitle").textContent = ok ? "整理完成！" : "整理失敗";
+  busy.after = opt.after || null;
+  $("btnViewNotes").textContent = opt.button || "查看重點";
+  $("busyTitle").textContent = ok ? (opt.title || "整理完成！") : (opt.failTitle || "整理失敗");
   $("busyMsg").textContent = msg;
   $("busyMsg").classList.toggle("err", !ok);
   $(ok ? "btnViewNotes" : "btnBusyClose").classList.remove("hidden");
 }
 function closeBusy(){ busy.open = false; game.stop(); $("busyDlg").close(); }
 $("busyDlg").addEventListener("cancel", e => { e.preventDefault(); if(!busy.working) closeBusy(); }); // 整理中不能按 Esc 關閉
-$("btnViewNotes").addEventListener("click", () => { closeBusy(); $("notesCard").scrollIntoView({ behavior:"smooth" }); });
+$("btnViewNotes").addEventListener("click", () => {
+  closeBusy();
+  if(busy.after) busy.after(); else $("notesCard").scrollIntoView({ behavior:"smooth" });
+});
 $("btnBusyClose").addEventListener("click", closeBusy);
 
 const game = (() => {
