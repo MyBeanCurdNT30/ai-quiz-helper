@@ -74,6 +74,15 @@
   .mbtn:hover{background:#f0f7f2}
   .mbtn input{display:none}
   .media-hint{margin:4px 0 0;font-size:.85rem}
+  .photo-tray{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;background:var(--accent-soft)}
+  .photo-tray .phead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+  .photo-tray .phead span{font-size:.85rem}
+  .plist{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+  .pitem{position:relative;width:86px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:4px}
+  .pitem img{width:100%;height:58px;object-fit:cover;border-radius:5px;display:block;background:#eee}
+  .pitem .nm{display:block;font-size:.7rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+  .pitem .no{position:absolute;left:3px;top:3px;background:rgba(0,0,0,.55);color:#fff;font-size:.68rem;border-radius:4px;padding:0 5px}
+  .pitem .del{position:absolute;right:-7px;top:-7px;width:22px;height:22px;border-radius:50%;background:var(--warn);color:#fff;font-size:.8rem;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
   /* 講義庫 */
   .lib-doc{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0}
   .lib-doc .head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
@@ -218,7 +227,15 @@
         <label class="mbtn" for="photoFile">📷 筆記拍照／照片辨識<input type="file" id="photoFile" accept="image/*" multiple></label>
         <button type="button" class="ghost" id="btnSaveText">下載文字檔</button>
       </div>
-      <p class="muted media-hint">錄音和照片轉出的文字會接在上面的內容後面，可以先檢查、修改，再按「整理重點」。錄音最長約 2 小時，照片一次最多 30 張。</p>
+      <div class="photo-tray hidden" id="photoTray">
+        <div class="phead"><b id="photoCount">已選 0 張照片</b><span class="muted">可以再按一次「筆記拍照／照片辨識」繼續加照片，選好了再按「開始辨識」</span></div>
+        <div class="plist" id="photoList"></div>
+        <div class="row">
+          <button type="button" id="photoGo">開始辨識</button>
+          <button type="button" class="ghost" id="photoClear">全部清除</button>
+        </div>
+      </div>
+      <p class="muted media-hint">照片可以分次選，選好之後再按「開始辨識」。錄音和照片轉出的文字會接在上面的內容後面，可以先檢查、修改，再按「整理重點」。錄音最長約 2 小時，照片一次最多 30 張。</p>
       <div class="row">
         <button type="submit" id="btnAnalyze">整理重點</button>
         <button type="button" class="ghost" id="btnSample">載入範例講義</button>
@@ -507,10 +524,11 @@ ${all.slice(0, 40000)}`;
 }
 const PHOTO_PROMPT = `這是一張上課筆記、講義或黑板的照片。請把照片裡的文字完整轉成文字：
 1. 用繁體中文輸出（簡體字轉成繁體），英文、學名、化學式、數字照原樣保留。
-2. 依照原本的標題、段落、條列順序排列；表格每一列寫成「欄位1｜欄位2｜欄位3」。
-3. 圖片或示意圖用一行「【圖：簡短描述】」表示。
-4. 看不清楚的字寫「（看不清楚）」，不要猜測，也不要加入照片裡沒有的內容。
-5. 只輸出轉好的文字，不要加任何說明。如果照片裡沒有文字，就只輸出「（無文字）」。`;
+2. 依照原本的標題、段落、條列順序排列，手寫筆記的縮排層次用空白保留；表格每一列寫成「欄位1｜欄位2｜欄位3」。
+3. 寫在旁邊、用箭頭或線連過去的補充，接在它指到的那一行後面，用（）括起來。
+4. 圖片或示意圖用一行「【圖：簡短描述】」表示。
+5. 看不清楚的字寫「（看不清楚）」，不要猜測，也不要加入照片裡沒有的內容。
+6. 只輸出轉好的文字，不要加任何說明。如果照片裡沒有文字，就只輸出「（無文字）」。`;
 
 async function blobToBase64(blob){
   return await new Promise((resolve, reject) => {
@@ -671,10 +689,58 @@ async function photoToJpeg(file){
   bmp.close && bmp.close();
   return await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
 }
+/* 已選但還沒辨識的照片：按「開始辨識」才會送出 */
+const photoQ = [];
+const photoKey = f => `${f.name}|${f.size}|${f.lastModified}`;
+function addPhotos(files){
+  const st = $("analyzeStatus");
+  const have = new Set(photoQ.map(p => p.key));
+  const fresh = files
+    .filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(f.name))
+    .filter(f => { const k = photoKey(f); if(have.has(k)) return false; have.add(k); return true; })
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric:true }));   // 同一批依檔名（拍照順序）排
+  const room = PHOTO_MAX - photoQ.length;
+  const take = fresh.slice(0, Math.max(0, room));
+  take.forEach(f => photoQ.push({ file:f, key:photoKey(f), url:URL.createObjectURL(f) }));
+  renderPhotoTray();
+  if(fresh.length > take.length) setStatus(st, `一次最多 ${PHOTO_MAX} 張照片，多出來的 ${fresh.length - take.length} 張沒有加入，請分批辨識。`, true);
+  else if(take.length) setStatus(st, `已加入 ${take.length} 張照片，目前共 ${photoQ.length} 張。確認後按「開始辨識」。`);
+  else if(files.length) setStatus(st, photoQ.length ? "這些照片已經在清單裡了。" : "這些檔案不是照片，請選 jpg、png 之類的圖片檔。", true);
+}
+function removePhoto(key){
+  const i = photoQ.findIndex(p => p.key === key);
+  if(i < 0) return;
+  URL.revokeObjectURL(photoQ[i].url);
+  photoQ.splice(i, 1);
+  renderPhotoTray();
+}
+function clearPhotos(){
+  photoQ.forEach(p => URL.revokeObjectURL(p.url));
+  photoQ.length = 0;
+  renderPhotoTray();
+}
+function renderPhotoTray(){
+  const tray = $("photoTray");
+  tray.classList.toggle("hidden", !photoQ.length);
+  if(!photoQ.length){ $("photoList").innerHTML = ""; return; }
+  $("photoCount").textContent = `已選 ${photoQ.length} 張照片`;
+  $("photoGo").textContent = `開始辨識（${photoQ.length} 張）`;
+  $("photoList").innerHTML = photoQ.map((p, i) => `
+    <div class="pitem">
+      <span class="no">${i + 1}</span>
+      <button type="button" class="del" data-del="${esc(p.key)}" title="移除這張">✕</button>
+      <img src="${p.url}" alt="">
+      <span class="nm" title="${esc(p.file.name)}">${esc(p.file.name)}</span>
+    </div>`).join("");
+}
+function startPhotoRecognize(){
+  if(!photoQ.length) return;
+  recognizePhotos(photoQ.map(p => p.file));
+}
 async function recognizePhotos(files){
   const st = $("analyzeStatus");
   if(files.length > PHOTO_MAX){ setStatus(st, `一次最多 ${PHOTO_MAX} 張照片，請分批上傳。`, true); return; }
-  files = files.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric:true }));   // 依檔名（拍照順序）排列
+  files = files.slice();                                   // 順序就是上面縮圖的順序
   openBusy("照片辨識中，請稍後……");
   try{
     let done = 0;
@@ -690,6 +756,7 @@ async function recognizePhotos(files){
     const blocks = files.map((f, k) => texts[k] ? `[第 ${page++} 頁]\n（筆記照片：${f.name}）\n${texts[k]}` : "").filter(b => b && ++n);
     if(!blocks.length) throw new Error("照片裡辨識不到文字，請拍清楚一點再試。");
     appendText(blocks.join("\n\n"));
+    clearPhotos();                                         // 辨識完了就把縮圖清掉
     if(!state.fileName) state.fileName = files.length === 1 ? files[0].name : `筆記照片 ${files.length} 張`;
     const skipped = files.length - n;
     const msg = `已辨識 ${n} 張照片${skipped ? `（${skipped} 張沒有文字，已略過）` : ""}，文字已放進講義輸入框。`;
@@ -1510,7 +1577,10 @@ $("docFile").addEventListener("change", async (e) => {
   catch(err){ setStatus(st, err.message, true); }
 });
 $("audioFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if(f) transcribeAudio(f); });
-$("photoFile").addEventListener("change", e => { const fs = [...e.target.files]; e.target.value = ""; if(fs.length) recognizePhotos(fs); });
+$("photoFile").addEventListener("change", e => { const fs = [...e.target.files]; e.target.value = ""; if(fs.length) addPhotos(fs); });
+$("photoGo").addEventListener("click", startPhotoRecognize);
+$("photoClear").addEventListener("click", clearPhotos);
+$("photoList").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if(b) removePhoto(b.dataset.del); });
 $("btnSaveText").addEventListener("click", saveTextFile);
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => renderNotes(b.dataset.view)));
 $("quizForm").addEventListener("change", e => {
